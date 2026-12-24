@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\EnvironmentFile;
+use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(Settings::class);
+        $this->app->singleton(EnvironmentFile::class, fn ($app) => new EnvironmentFile($app->environmentFilePath()));
     }
 
     /**

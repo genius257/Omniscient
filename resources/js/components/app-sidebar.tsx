@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { Bug, FolderGit2, House, LogIn, ShieldCheck } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -13,38 +13,53 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import { home, login } from '@/routes';
+import { index as adminIndex } from '@/routes/admin';
+import { index as adminUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar() {
+    const { auth, app } = usePage().props;
+    const { isCurrentOrParentUrl } = useCurrentUrl();
+
+    const mainNavItems: NavItem[] = [
+        {
+            title: 'Home',
+            href: home(),
+            icon: House,
+        },
+    ];
+
+    if (auth.isAdmin) {
+        mainNavItems.push({
+            title: 'Admin',
+            href: adminUsers(),
+            icon: ShieldCheck,
+            isActive: isCurrentOrParentUrl(adminIndex()),
+        });
+    }
+
+    const footerNavItems: NavItem[] = [
+        {
+            title: 'Report a bug',
+            href: app.bugReportUrl,
+            icon: Bug,
+        },
+        {
+            title: 'Source on GitHub',
+            href: app.repositoryUrl,
+            icon: FolderGit2,
+        },
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href={home()} prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -57,8 +72,26 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
+                {auth.user ? (
+                    <>
+                        <NavFooter items={footerNavItems} className="mt-auto" />
+                        <NavUser />
+                    </>
+                ) : (
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton
+                                asChild
+                                tooltip={{ children: 'Log in' }}
+                            >
+                                <Link href={login()}>
+                                    <LogIn />
+                                    <span>Log in</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                )}
             </SidebarFooter>
         </Sidebar>
     );

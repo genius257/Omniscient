@@ -1,0 +1,6 @@
+#!/bin/bash
+# Run an artisan command as the app user with the same environment as the
+# services, for example: docker exec -it omniscient artisan migrate:status
+
+cd /app/www || exit 1
+exec /usr/bin/with-contenv env HOME=/config s6-setuidgid abc php /app/www/artisan "$@"

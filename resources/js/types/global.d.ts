@@ -1,4 +1,5 @@
-import type { Auth } from '@/types/auth';
+import type { AppInfo } from '@/types/app';
+import type { SharedAuth } from '@/types/auth';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -10,7 +11,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
-            auth: Auth;
+            auth: SharedAuth;
+            app: AppInfo;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

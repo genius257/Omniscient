@@ -1,0 +1,56 @@
+# Version control, CI and local tooling
+.git
+.github
+.notes
+.claude
+.mcp.json
+boost.json
+CLAUDE.md
+AGENTS.md
+.idea
+.vscode
+.fleet
+.zed
+**/.DS_Store
+
+# Rebuilt inside the image
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+public/fonts-manifest.dev.json
+bootstrap/ssr
+bootstrap/cache/*.php
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder
+
+# Local environment and runtime data
+.env
+.env.*
+auth.json
+database/*.sqlite
+database/*.sqlite-*
+storage/*.key
+storage/pail
+storage/logs/*
+storage/app/private/*
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+!storage/**/.gitignore
+
+# Not needed in the image
+tests
+unraid
+*.md
+.editorconfig
+.phpunit.cache
+.phpunit.result.cache
+components.json
+phpstan.neon
+phpunit.xml
+pint.json

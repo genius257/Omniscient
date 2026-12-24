@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Omniscient</Name>
+  <Repository>ghcr.io/genius257/omniscient:edge</Repository>
+  <Registry>https://github.com/genius257/Omniscient/pkgs/container/omniscient</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/genius257/Omniscient</Support>
+  <Project>https://github.com/genius257/Omniscient</Project>
+  <Overview>Omniscient is a read-only, self-hosted companion web app for Plex: fast catalog browsing, search and filters, missing episodes, collection movies and albums, duplicates, a real-path file browser, content requests and issue reports. It never writes to Plex or touches media files. Open the web UI after the first start to finish setup. Settings, the SQLite database, logs and the artwork cache live in /config; keep that appdata on a cache pool or an exclusive share, because SQLite on the FUSE-backed /mnt/user path can be corrupted.</Overview>
+  <Category>MediaApp:Video MediaApp:Music Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:80]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/genius257/Omniscient/main/unraid/omniscient.xml</TemplateURL>
+  <Icon/>
+  <ExtraParams/>
+  <PostArgs/>
+  <License>MIT</License>
+  <!-- TZ is not listed: Unraid passes the server time zone as TZ to every container, and a TZ field here would override it (an empty one would unset it). -->
+  <Config Name="WebUI" Target="80" Default="8484" Mode="tcp" Description="Port for the web interface." Type="Port" Display="always" Required="true" Mask="false">8484</Config>
+  <Config Name="Appdata" Target="/config" Default="/mnt/user/appdata/omniscient" Mode="rw" Description="Settings (.env), SQLite database, logs and artwork cache. Keep it on a cache pool or an exclusive share." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/omniscient</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User ID that owns the files in appdata." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group ID that owns the files in appdata." Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+  <Config Name="UMASK" Target="UMASK" Default="022" Mode="" Description="Permission mask for new files." Type="Variable" Display="advanced" Required="false" Mask="false">022</Config>
+  <Config Name="APP_URL" Target="APP_URL" Default="" Mode="" Description="Address users open Omniscient on, for example http://192.168.1.10:8484 or https://omniscient.example.com. Optional. Variables left empty use the values in /config/.env; filled-in variables override it." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="DB_CONNECTION" Target="DB_CONNECTION" Default="" Mode="" Description="Database driver: sqlite, mariadb, mysql or pgsql. Leave empty to use SQLite in /config or the database chosen on the setup screen." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="DB_HOST" Target="DB_HOST" Default="" Mode="" Description="Database host (MariaDB, MySQL or PostgreSQL only)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="DB_PORT" Target="DB_PORT" Default="" Mode="" Description="Database port, for example 3306 (MariaDB/MySQL) or 5432 (PostgreSQL)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="DB_DATABASE" Target="DB_DATABASE" Default="" Mode="" Description="Database name (or the SQLite file path)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="DB_USERNAME" Target="DB_USERNAME" Default="" Mode="" Description="Database user." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="DB_PASSWORD" Target="DB_PASSWORD" Default="" Mode="" Description="Database password." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="MAIL_MAILER" Target="MAIL_MAILER" Default="" Mode="" Description="Set to smtp to send email (password reset). Leave empty to disable email." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="MAIL_HOST" Target="MAIL_HOST" Default="" Mode="" Description="SMTP host." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="MAIL_PORT" Target="MAIL_PORT" Default="" Mode="" Description="SMTP port, for example 587." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="MAIL_USERNAME" Target="MAIL_USERNAME" Default="" Mode="" Description="SMTP user." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="MAIL_PASSWORD" Target="MAIL_PASSWORD" Default="" Mode="" Description="SMTP password." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="MAIL_FROM_ADDRESS" Target="MAIL_FROM_ADDRESS" Default="" Mode="" Description="Sender address for email." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

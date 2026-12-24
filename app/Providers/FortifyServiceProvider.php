@@ -4,6 +4,10 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Enums\RegistrationMode;
+use App\Models\Invite;
+use App\Support\Mail;
+use App\Support\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -49,7 +53,8 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
+            'canResetPassword' => Features::enabled(Features::resetPasswords()) && Mail::isConfigured(),
+            'canRegister' => $this->app->make(Settings::class)->registrationMode() === RegistrationMode::Open,
             'status' => $request->session()->get('status'),
         ]));
 
@@ -63,9 +68,18 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
+        Fortify::registerView(function (Request $request) {
+            $mode = $this->app->make(Settings::class)->registrationMode();
+            $invite = is_string($request->query('invite')) ? $request->query('invite') : '';
+
+            abort_if($mode === RegistrationMode::Closed, 404);
+            abort_if($mode === RegistrationMode::Invite && Invite::findValid($invite) === null, 403, __('You need a valid invite link to register.'));
+
+            return Inertia::render('auth/register', [
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+                'invite' => $invite === '' ? null : $invite,
+            ]);
+        });
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 

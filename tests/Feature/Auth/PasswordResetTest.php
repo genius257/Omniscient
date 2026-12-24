@@ -10,6 +10,8 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::resetPasswords());
+
+    config(['mail.default' => 'smtp']);
 });
 
 test('reset password link screen can be rendered', function () {
@@ -79,3 +81,19 @@ test('password cannot be reset with invalid token', function () {
 
     $response->assertSessionHasErrors('email');
 });
+
+test('password reset routes return 404 when no mail server is configured', function (string $mailer, string $method, string $uri) {
+    config(['mail.default' => $mailer]);
+
+    $response = $this->call($method, $uri);
+
+    $response->assertNotFound();
+})->with([
+    'log mailer' => 'log',
+    'array mailer' => 'array',
+])->with([
+    'forgot password screen' => ['GET', fn () => route('password.request')],
+    'reset link request' => ['POST', fn () => route('password.email')],
+    'reset password screen' => ['GET', fn () => route('password.reset', 'some-token')],
+    'password update' => ['POST', fn () => route('password.update')],
+]);

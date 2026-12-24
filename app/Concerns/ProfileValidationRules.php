@@ -4,6 +4,8 @@ namespace App\Concerns;
 
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
@@ -48,5 +50,16 @@ trait ProfileValidationRules
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),
         ];
+    }
+
+    /**
+     * Lowercase the submitted email address before validation, as Fortify does when signing in,
+     * so the account can sign in and uniqueness is checked regardless of case.
+     */
+    protected function lowercaseEmail(Request $request): void
+    {
+        if (config('fortify.lowercase_usernames') && is_string($request->input('email'))) {
+            $request->merge(['email' => Str::lower($request->input('email'))]);
+        }
     }
 }

@@ -1,7 +1,10 @@
+export type Role = 'user' | 'admin';
+
 export type User = {
     id: number;
     name: string;
     email: string;
+    role: Role;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
@@ -10,7 +13,18 @@ export type User = {
     [key: string]: unknown;
 };
 
-export type Auth = {
+/**
+ * The shared `auth` prop. `user` is null when a guest browses (guest browsing).
+ */
+export type SharedAuth = {
+    user: User | null;
+    isAdmin: boolean;
+};
+
+/**
+ * The `auth` prop on pages behind the `auth` middleware, where someone is always signed in.
+ */
+export type Auth = SharedAuth & {
     user: User;
 };
 

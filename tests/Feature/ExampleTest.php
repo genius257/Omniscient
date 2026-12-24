@@ -4,8 +4,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('returns a successful response', function () {
-    $response = $this->get(route('home'));
+test('the health check responds while first-run setup is unfinished', function () {
+    $this->markSetupIncomplete();
+
+    $response = $this->get('/up');
 
     $response->assertOk();
 });

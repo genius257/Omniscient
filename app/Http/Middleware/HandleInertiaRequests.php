@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,6 +41,15 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'isAdmin' => $request->user() instanceof User && $request->user()->isAdmin(),
+            ],
+            'app' => [
+                'version' => config()->string('omniscient.version'),
+                'repositoryUrl' => config()->string('omniscient.repository_url'),
+                'bugReportUrl' => config()->string('omniscient.repository_url').'/issues/new?'.http_build_query([
+                    'template' => 'bug_report.yml',
+                    'version' => config()->string('omniscient.version'),
+                ]),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

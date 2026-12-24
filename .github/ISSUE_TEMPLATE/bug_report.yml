@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in Omniscient does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+  - type: input
+    id: version
+    attributes:
+      label: Omniscient version
+      description: Filled in automatically when you use the "Report a bug" link in Omniscient.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Unraid 7 / Docker, browser, reverse proxy, database (SQLite, MariaDB, ...)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: From /config/storage/logs. Remove tokens, server addresses and other private details first.
+      render: text

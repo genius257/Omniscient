@@ -1,0 +1,136 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+
+APP_DIR="/app/www"
+ENV_FILE="/config/.env"
+
+artisan() {
+    s6-setuidgid abc php "${APP_DIR}/artisan" --no-interaction --no-ansi "$@"
+}
+
+# Container variables reach this script and every service through
+# with-contenv. Empty ones (Unraid passes every template field, even blank
+# ones) are removed by s6-envdir, so /config/.env applies for those keys.
+
+# storage lives in /config; seed the directory skeleton shipped in the image
+while IFS= read -r dir; do
+    mkdir -p "/config/storage/${dir}"
+done < <(cd /defaults/storage && find . -type d)
+
+mkdir -p \
+    /config/database
+
+# create /config/.env on first start
+if [[ ! -s "${ENV_FILE}" ]]; then
+    echo "**** creating ${ENV_FILE} ****"
+    cat <<'EOF' >"${ENV_FILE}"
+# Omniscient settings. Container environment variables take precedence over
+# this file. Restart the container after editing it.
+
+APP_NAME=Omniscient
+APP_ENV=production
+APP_KEY=
+APP_DEBUG=false
+APP_URL=http://localhost
+
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_MAINTENANCE_DRIVER=file
+
+BCRYPT_ROUNDS=12
+
+LOG_CHANNEL=stack
+LOG_STACK=single
+LOG_LEVEL=info
+
+DB_CONNECTION=sqlite
+DB_DATABASE=/config/database/omniscient.sqlite
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+
+BROADCAST_CONNECTION=log
+FILESYSTEM_DISK=local
+
+MAIL_MAILER=log
+EOF
+fi
+
+# generate an application key unless one is set in the environment or the file
+if [[ -z "${APP_KEY}" ]] && ! grep -qE '^APP_KEY=["]?[^"[:space:]]+' "${ENV_FILE}"; then
+    echo "**** generating application key ****"
+    NEW_KEY="base64:$(head -c 32 /dev/urandom | base64)"
+    if grep -qE '^APP_KEY=' "${ENV_FILE}"; then
+        sed -i -E "s|^APP_KEY=.*$|APP_KEY=${NEW_KEY}|" "${ENV_FILE}"
+    else
+        printf '\nAPP_KEY=%s\n' "${NEW_KEY}" >>"${ENV_FILE}"
+    fi
+fi
+
+# the app reads and rewrites .env through this symlink
+if [[ ! -L "${APP_DIR}/.env" ]]; then
+    rm -f "${APP_DIR}/.env"
+    ln -s "${ENV_FILE}" "${APP_DIR}/.env"
+fi
+
+# public/storage is part of the image, so a new container needs the link again
+if [[ ! -L "${APP_DIR}/public/storage" ]]; then
+    php "${APP_DIR}/artisan" storage:link --no-interaction --no-ansi
+fi
+
+# permissions: everything in /config plus the app's own cache directory
+lsiown -R abc:abc \
+    /config \
+    "${APP_DIR}/bootstrap/cache"
+
+# resolve the database settings the way Laravel does (environment over .env)
+# shellcheck disable=SC2016
+mapfile -t DB_INFO < <(cd "${APP_DIR}" && s6-setuidgid abc php -r '
+    require "vendor/autoload.php";
+    $app = require "bootstrap/app.php";
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $name = config("database.default");
+    foreach (["driver", "database", "host", "port"] as $key) {
+        echo (string) config("database.connections.{$name}.{$key}"), PHP_EOL;
+    }
+' 2>/dev/null)
+DB_DRIVER="${DB_INFO[0]}"
+DB_PATH="${DB_INFO[1]}"
+DB_HOST_RESOLVED="${DB_INFO[2]}"
+DB_PORT_RESOLVED="${DB_INFO[3]}"
+
+if [[ "${DB_DRIVER}" == "sqlite" ]]; then
+    # create the SQLite file if it is missing
+    if [[ -n "${DB_PATH}" && "${DB_PATH}" != ":memory:" && ! -f "${DB_PATH}" ]]; then
+        echo "**** creating SQLite database ${DB_PATH} ****"
+        mkdir -p "$(dirname "${DB_PATH}")"
+        touch "${DB_PATH}"
+        lsiown abc:abc "$(dirname "${DB_PATH}")" "${DB_PATH}"
+    fi
+elif [[ -n "${DB_HOST_RESOLVED}" && -n "${DB_PORT_RESOLVED}" ]]; then
+    # give a database container that starts at the same time a chance to come up
+    echo "**** waiting up to 60s for ${DB_DRIVER} at ${DB_HOST_RESOLVED}:${DB_PORT_RESOLVED} ****"
+    END=$((SECONDS + 60))
+    until nc -z -w 1 "${DB_HOST_RESOLVED}" "${DB_PORT_RESOLVED}" >/dev/null 2>&1; do
+        if [[ ${SECONDS} -ge ${END} ]]; then
+            echo "**** database not reachable, continuing anyway ****"
+            break
+        fi
+        sleep 1
+    done
+fi
+
+# a stale config cache would hide .env changes made by the setup screen
+artisan config:clear >/dev/null
+
+echo "**** running database migrations ****"
+if ! artisan migrate --force; then
+    echo "**** database migrations failed; check the database settings ****"
+fi
+
+echo "**** caching routes, views and events ****"
+artisan route:cache >/dev/null || echo "**** route:cache failed ****"
+artisan view:cache >/dev/null || echo "**** view:cache failed ****"
+artisan event:cache >/dev/null || echo "**** event:cache failed ****"
