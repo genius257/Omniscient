@@ -3,12 +3,12 @@ import SyncController from '@/actions/App/Http/Controllers/Admin/SyncController'
 import RelativeTime from '@/components/admin/sync/relative-time';
 import { startSync } from '@/components/admin/sync/start-sync';
 import SyncSplitButton from '@/components/admin/sync/sync-split-button';
+import SyncProgress from '@/components/sync-progress';
 import TextLink from '@/components/text-link';
 import { Badge } from '@/components/ui/badge';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { index as serversIndex } from '@/routes/admin/servers';
-import type { ActiveSyncRun, SyncItemCount, SyncLibrary } from '@/types';
+import type { SyncItemCount, SyncLibrary } from '@/types';
 
 const numberFormat = new Intl.NumberFormat();
 
@@ -148,9 +148,7 @@ function LibraryStatus({ library }: { library: SyncLibrary }) {
     }
 
     if (library.activeRun !== null) {
-        return (
-            <ActiveRunStatus run={library.activeRun} title={library.title} />
-        );
+        return <SyncProgress run={library.activeRun} title={library.title} />;
     }
 
     if (library.lastError !== null) {
@@ -177,62 +175,5 @@ function LibraryStatus({ library }: { library: SyncLibrary }) {
             <Check className="size-4" aria-hidden="true" />
             <span className="sr-only">Up to date</span>
         </span>
-    );
-}
-
-/**
- * Spinner + phase, with a progress bar once the total is known.
- */
-function ActiveRunStatus({
-    run,
-    title,
-}: {
-    run: ActiveSyncRun;
-    title: string;
-}) {
-    if (run.status === 'queued') {
-        return (
-            <span className="inline-flex items-center gap-2 whitespace-nowrap text-muted-foreground">
-                <Spinner />
-                Queued
-            </span>
-        );
-    }
-
-    const percent =
-        run.progressTotal !== null && run.progressTotal > 0
-            ? Math.min(
-                  100,
-                  Math.floor((run.progressCurrent / run.progressTotal) * 100),
-              )
-            : null;
-
-    return (
-        <div className="grid min-w-40 gap-1.5">
-            <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                <Spinner />
-                {run.phaseLabel ?? 'Syncing'}
-                {percent !== null && (
-                    <span className="text-muted-foreground tabular-nums">
-                        {percent}%
-                    </span>
-                )}
-            </span>
-            {percent !== null && (
-                <div
-                    role="progressbar"
-                    aria-label={`${title} sync progress`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={percent}
-                    className="h-1.5 overflow-hidden rounded-full bg-muted"
-                >
-                    <div
-                        className="h-full rounded-full bg-primary transition-[width]"
-                        style={{ width: `${percent}%` }}
-                    />
-                </div>
-            )}
-        </div>
     );
 }

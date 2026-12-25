@@ -39,11 +39,13 @@ return [
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
             // Background syncs write while visitors read: WAL lets reads continue during writes, and the
-            // busy timeout makes a writer wait instead of failing with "database is locked".
+            // busy timeout makes a writer wait instead of failing with "database is locked". Transactions
+            // take the write lock when they begin: a deferred one that reads first (the queue's job pickup
+            // does) fails at once, without waiting, when another connection wrote in the meantime.
             'busy_timeout' => env('DB_BUSY_TIMEOUT', 5000),
             'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
             'synchronous' => env('DB_SYNCHRONOUS', 'normal'),
-            'transaction_mode' => 'DEFERRED',
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

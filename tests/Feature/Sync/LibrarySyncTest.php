@@ -607,18 +607,41 @@ describe('steps', function () {
         $this->movies = Library::factory()->for($this->server)->create(['key' => '1', 'last_synced_at' => null]);
     });
 
-    test('marks the run failed with a readable reason and keeps the last sync time', function () {
+    test('marks the run failed with a readable reason and keeps the last sync time', function (Closure $answer, string $reason) {
         $this->movies->forceFill(['last_synced_at' => '2026-12-25 11:00:00'])->save();
-        Http::fake(['http://plex-attic.test:32400/library/sections/1/all*' => Http::response([], 500)]);
+        Http::fake(['http://plex-attic.test:32400/library/sections/1/all*' => $answer()]);
 
         expect(fn () => app(SyncStarter::class)->start($this->movies, SyncKind::Incremental, SyncTrigger::Manual))
             ->toThrow(MediaServerException::class);
 
         expect($this->movies->syncRuns()->sole())
             ->status->toBe(SyncStatus::Failed)
-            ->error->toBe('Could not read from Attic Server: Unexpected response (HTTP 500).')
+            ->error->toBe("Could not read from Attic Server while listing movies: {$reason}")
             ->finished_at->not->toBeNull();
         expect($this->movies->fresh()?->last_synced_at?->toDateTimeString())->toBe('2026-12-25 11:00:00');
+    })->with([
+        'server error' => [fn () => Http::response([], 500), 'Unexpected response (HTTP 500).'],
+        'not JSON' => [
+            fn () => Http::response('<html></html>', 200, ['Content-Type' => 'text/html; charset=utf-8']),
+            "The server's answer could not be read (HTTP 200, text/html, 13 bytes): Syntax error.",
+        ],
+        'empty' => [fn () => Http::response('', 200), 'The server sent an empty answer (HTTP 200, no content type, 0 bytes).'],
+        'no container' => [
+            fn () => Http::response(['errors' => []], 200),
+            "The server's answer had no MediaContainer (HTTP 200, application/json, 13 bytes).",
+        ],
+    ]);
+
+    test('reads answers whose text holds invalid UTF-8 or raw control characters from file tags', function () {
+        $body = (string) json_encode(['MediaContainer' => ['size' => 1, 'totalSize' => 1, 'Metadata' => [syntheticMovie(1, ['title' => 'TITLE'])]]]);
+        $body = str_replace('TITLE', "Tagged\x00Title \xC3(Remaster)", $body);
+        Http::fake([
+            'http://plex-attic.test:32400/library/sections/1/all*' => Http::response($body, 200, ['Content-Type' => 'application/json']),
+            'http://plex-attic.test:32400/library/metadata/*' => Http::response($body, 200, ['Content-Type' => 'application/json']),
+        ]);
+
+        expect(syncLibraryNow($this->movies))->status->toBe(SyncStatus::Completed)->items_added->toBe(1);
+        expect(indexedItem($this->movies, '5001'))->title->toBe("Tagged Title \u{FFFD}(Remaster)");
     });
 
     test('retries a failed step from the saved cursor', function () {

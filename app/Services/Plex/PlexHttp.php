@@ -2,6 +2,7 @@
 
 namespace App\Services\Plex;
 
+use App\Contracts\MediaServerException;
 use App\Support\Settings;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -115,6 +116,51 @@ class PlexHttp
             $response->status() === 503 => 'The server is starting up or under maintenance. Try again shortly.',
             default => "Unexpected response (HTTP {$response->status()}).",
         };
+    }
+
+    /**
+     * The decoded JSON body of a PMS answer. Plex passes text from media files (music tags especially) through
+     * as it is, so a body that does not decode is read again with invalid UTF-8 replaced and raw control
+     * characters turned into spaces.
+     *
+     * @return mixed null when the body still cannot be read (json_last_error_msg() says why)
+     */
+    public static function json(Response $response): mixed
+    {
+        $body = $response->body();
+        $decoded = json_decode($body, true);
+
+        if (json_last_error() === JSON_ERROR_NONE) {
+            return $decoded;
+        }
+
+        return json_decode(strtr($body, implode(array_map(chr(...), range(0, 31))), str_repeat(' ', 32)), true, 512, JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    /**
+     * The MediaContainer of a PMS answer.
+     *
+     * @return array<array-key, mixed>
+     *
+     * @throws MediaServerException when the body cannot be read or holds no MediaContainer
+     */
+    public static function container(Response $response): array
+    {
+        $body = self::json($response);
+
+        if (is_array($body) && is_array($body['MediaContainer'] ?? null)) {
+            return $body['MediaContainer'];
+        }
+
+        $size = strlen($response->body());
+        $contentType = trim(explode(';', $response->header('Content-Type'))[0]);
+        $details = 'HTTP '.$response->status().', '.($contentType === '' ? 'no content type' : $contentType).', '.number_format($size).' bytes';
+
+        throw new MediaServerException(match (true) {
+            $size === 0 => "The server sent an empty answer ({$details}).",
+            $body === null && json_last_error() !== JSON_ERROR_NONE => "The server's answer could not be read ({$details}): ".json_last_error_msg().'.',
+            default => "The server's answer had no MediaContainer ({$details}).",
+        });
     }
 
     /**

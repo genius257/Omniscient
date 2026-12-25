@@ -386,7 +386,7 @@ final class DiagnosticsExport
         }
 
         $this->bodyBytes += strlen($result->body());
-        $body = $result->json();
+        $body = PlexHttp::json($result);
         $body = is_array($body) ? $body : null;
 
         $this->responses[] = [

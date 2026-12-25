@@ -119,17 +119,11 @@ class PlexServer
             'X-Plex-Container-Size' => $size,
         ], timeout: PlexHttp::SYNC_TIMEOUT);
 
-        $body = $response->json();
-
         if ($response->status() === 404) {
             throw new MediaServerException('The library no longer exists on the server.');
         }
 
-        if (! is_array($body) || ! is_array($body['MediaContainer'] ?? null)) {
-            throw new MediaServerException('This address did not answer like a Plex Media Server.');
-        }
-
-        return PlexValues::container($body);
+        return PlexHttp::container($response);
     }
 
     /**
@@ -197,7 +191,7 @@ class PlexServer
                 continue;
             }
 
-            $container = PlexValues::container($result->json());
+            $container = $result->body() === '' ? [] : PlexHttp::container($result);
 
             if (PlexValues::list($container, 'Metadata') !== []) {
                 $containers[] = $container;

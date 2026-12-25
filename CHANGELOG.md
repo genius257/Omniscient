@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Per-library settings on the Servers tab: choose which libraries Omniscient reads and the minimum role (guest, user or admin) that can see each one. Libraries added in Plex later stay off until an admin turns them on.
 - Diagnostics export in the admin area: a scrubbed JSON sample of chosen libraries, with optional anonymization, previewed before download and never sent anywhere.
 - Library sync: Omniscient keeps its own index of every library that has sync turned on, with a quick sync every 15 minutes (adjustable), a full sync every night, and "Sync now".
-- Sync tab in the admin area: the sync schedule, each library's item counts, last sync, progress and errors, and recent sync runs.
+- Sync tab in the admin area: the sync schedule, each library's item counts, last sync, progress and errors, and recent sync runs with their added, updated and removed counts in colour.
+- The home page lists the libraries you can see with their item counts, shows the progress of a running sync, and says when a server is linked but nothing has been synced yet.
 - `omniscient:sync` command to start a sync from the command line.
 - Posters and backgrounds are served and cached by Omniscient, so server addresses and tokens never reach the browser.
 

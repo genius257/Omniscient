@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import RelativeTime from '@/components/admin/sync/relative-time';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
@@ -6,6 +7,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import type { SyncKind, SyncRun, SyncTrigger } from '@/types';
 
 const numberFormat = new Intl.NumberFormat();
@@ -139,12 +141,54 @@ function RunResult({ run }: { run: SyncRun }) {
 
     return (
         <Tooltip>
-            <TooltipTrigger className="cursor-default whitespace-nowrap tabular-nums">
-                +{added} ~{updated} −{removed}
+            <TooltipTrigger className="cursor-default space-x-1.5 whitespace-nowrap tabular-nums">
+                <Change
+                    count={run.itemsAdded}
+                    className="text-emerald-600 dark:text-emerald-400"
+                >
+                    +{added}
+                </Change>
+                <Change
+                    count={run.itemsUpdated}
+                    className="text-amber-600 dark:text-amber-400"
+                >
+                    ~{updated}
+                </Change>
+                <Change
+                    count={run.itemsRemoved}
+                    className="text-red-600 dark:text-red-400"
+                >
+                    −{removed}
+                </Change>
             </TooltipTrigger>
             <TooltipContent>
                 {added} added, {updated} updated, {removed} removed
             </TooltipContent>
         </Tooltip>
+    );
+}
+
+/**
+ * One count of a run's result: in its colour when something changed, muted when nothing did.
+ */
+function Change({
+    count,
+    className,
+    children,
+}: {
+    count: number;
+    className: string;
+    children: ReactNode;
+}) {
+    return (
+        <span
+            className={
+                count > 0
+                    ? cn('font-medium', className)
+                    : 'text-muted-foreground'
+            }
+        >
+            {children}
+        </span>
     );
 }

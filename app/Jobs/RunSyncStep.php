@@ -72,7 +72,14 @@ class RunSyncStep implements ShouldQueue
             return;
         }
 
+        $activity = $run->phaseLabel();
+
         $run->markFailed(match (true) {
+            $exception instanceof MediaServerException && $activity !== null => __('Could not read from :server while :activity: :reason', [
+                'server' => $run->library->mediaServer->name,
+                'activity' => lcfirst($activity),
+                'reason' => $exception->getMessage(),
+            ]),
             $exception instanceof MediaServerException => __('Could not read from :server: :reason', [
                 'server' => $run->library->mediaServer->name,
                 'reason' => $exception->getMessage(),

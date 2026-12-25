@@ -21,14 +21,20 @@ export type SyncSchedule = {
  */
 export type SyncItemCount = { label: string; value: number };
 
-export type ActiveSyncRun = {
-    id: number;
-    kind: SyncKind;
+/**
+ * What a queued or running sync is doing now.
+ */
+export type SyncProgressState = {
     status: Extract<SyncRunStatus, 'queued' | 'running'>;
     phaseLabel: string | null;
     progressCurrent: number;
     /** Null while the total is not known yet. */
     progressTotal: number | null;
+};
+
+export type ActiveSyncRun = SyncProgressState & {
+    id: number;
+    kind: SyncKind;
     startedAt: string | null;
 };
 
