@@ -18,6 +18,15 @@ export type StreamRow = {
 };
 
 /**
+ * One file of a version; a version has several when the server splits it into parts.
+ */
+export type ItemFile = {
+    path: string;
+    /** "58.9 GB"; null when the server reports no size. */
+    size: string | null;
+};
+
+/**
  * A file the server holds for a movie, episode or track (Plex "version"), with its streams.
  */
 export type ItemVersion = {
@@ -28,7 +37,7 @@ export type ItemVersion = {
     label: string;
     streams: StreamRow[];
     /** The file paths; null unless the viewer is an admin. */
-    files: { path: string; size: string | null }[] | null;
+    files: ItemFile[] | null;
 };
 
 /**
@@ -79,6 +88,17 @@ export type ItemChildren =
     | { layout: 'tracks'; title: string; discs: TrackDisc[] };
 
 /**
+ * A piece of hero text (a year, a genre, a pill, a person). With `href` it opens the item's library tab
+ * filtered by this value.
+ */
+export type HeroText = {
+    label: string;
+    href: string | null;
+    /** "Movies in 1080p"; null when `href` is null. */
+    tooltip: string | null;
+};
+
+/**
  * The item shown in the page hero.
  */
 export type ItemDetails = {
@@ -92,12 +112,12 @@ export type ItemDetails = {
     /** 1920 wide backdrop (falls back to the show's / artist's). */
     artUrl: string | null;
     shape: ArtworkShape;
-    /** First hero line, joined with " · ". */
-    meta: string[];
-    /** Second hero line, muted. */
-    meta2: string[];
+    /** First hero line: parts joined with " · ", the segments of one part (genres) with ", ". */
+    meta: HeroText[][];
+    /** Second hero line, muted; joined like `meta`. */
+    meta2: HeroText[][];
     /** Pills: "4K", "Dolby Vision", "TrueHD Atmos 7.1", "2 versions". */
-    highlights: string[];
+    highlights: HeroText[];
     /** TMDB, IMDb, TVDB, MusicBrainz. */
     links: { label: string; url: string }[];
 };
@@ -113,13 +133,37 @@ export type ItemCopy = {
     current: boolean;
 };
 
+/**
+ * A cast member; with `href` the entry opens the library tab filtered by this person.
+ */
 export type CastMember = {
     name: string;
     role: string | null;
     initials: string;
+    href: string | null;
+    tooltip: string | null;
 };
 
-export type CrewMember = { name: string; job: string; initials: string };
+/**
+ * A crew member (director, writer, ...); with `href` like `CastMember`.
+ */
+export type CrewMember = {
+    name: string;
+    job: string;
+    initials: string;
+    href: string | null;
+    tooltip: string | null;
+};
+
+/**
+ * A folder that holds the files of a show's, season's, artist's or album's episodes or tracks.
+ */
+export type ItemFolder = {
+    path: string;
+    fileCount: number;
+    /** "284 GB"; null when no file size is known. */
+    size: string | null;
+};
 
 /**
  * Props of the `items/show` page.
@@ -139,4 +183,6 @@ export type ItemPageProps = {
         crew: CrewMember[];
     };
     canSeeFiles: boolean;
+    /** Admins only; null for other viewers and for item types other than show, season, artist and album. */
+    folders: ItemFolder[] | null;
 };

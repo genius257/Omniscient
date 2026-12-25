@@ -26,28 +26,7 @@ abstract class OptionsFilter extends Filter
      */
     public function parse(array $input): ?array
     {
-        $raw = $input[$this->key] ?? null;
-
-        if (is_string($raw)) {
-            $raw = [$raw];
-        }
-
-        if (! is_array($raw)) {
-            return null;
-        }
-
-        $values = [];
-
-        foreach ($raw as $value) {
-            if (is_string($value) && $value !== '' && mb_strlen($value) <= 255 && $this->accepts($value)) {
-                $values[$value] = true;
-            }
-        }
-
-        $values = array_map(strval(...), array_keys($values));
-        sort($values, SORT_STRING);
-
-        return $values === [] ? null : array_slice($values, 0, self::MAX_SELECTED);
+        return self::strings($input, $this->key, self::MAX_SELECTED, $this->accepts(...));
     }
 
     /**

@@ -18,8 +18,9 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * @phpstan-import-type Children from ChildrenPresenter
  * @phpstan-import-type People from PeoplePresenter
  * @phpstan-import-type Copy from AvailableOnPresenter
+ * @phpstan-import-type Folder from FoldersPresenter
  *
- * @phpstan-type Props array{item: HeroItem, library: array{id: int, title: string, href: string}, breadcrumbs: list<array{title: string, href: string}>, availableOn: list<Copy>, versions: list<VersionRow>, children: Children|null, people: People, canSeeFiles: bool}
+ * @phpstan-type Props array{item: HeroItem, library: array{id: int, title: string, href: string}, breadcrumbs: list<array{title: string, href: string}>, availableOn: list<Copy>, versions: list<VersionRow>, children: Children|null, people: People, folders: list<Folder>|null, canSeeFiles: bool}
  */
 final class ItemPage
 {
@@ -29,6 +30,7 @@ final class ItemPage
         private readonly ChildrenPresenter $children,
         private readonly PeoplePresenter $people,
         private readonly AvailableOnPresenter $availableOn,
+        private readonly FoldersPresenter $folders,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ final class ItemPage
             'versions' => $item->type->hasFiles() ? $this->versions->present($item, $canSeeFiles) : [],
             'children' => $this->children->present($family),
             'people' => $this->people->present($item),
+            'folders' => $this->folders->present($item, $canSeeFiles),
             'canSeeFiles' => $canSeeFiles,
         ];
     }

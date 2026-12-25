@@ -44,6 +44,7 @@ export function FilterPanel({
     const resetFilters = useResetFilters(library, tab.slug, resetHref);
     const shownFilters = withPendingSelection(filters, pendingParams);
     const hasPicker = library !== null && views !== null;
+    const peopleScope = { type: tab.type, library: library?.id ?? null };
 
     return (
         <div className="flex flex-col gap-3 px-3 py-4">
@@ -102,6 +103,7 @@ export function FilterPanel({
                             facetsStale={facetsStale}
                             facetsFailed={facetsFailed}
                             libraryType={library?.type ?? null}
+                            peopleScope={peopleScope}
                         />
                     ))}
                 </div>

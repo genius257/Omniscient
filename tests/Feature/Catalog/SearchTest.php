@@ -5,6 +5,7 @@ use App\Enums\MediaItemType;
 use App\Enums\MinimumRole;
 use App\Models\Library;
 use App\Models\MediaItem;
+use App\Models\MediaItemPerson;
 use App\Models\MediaItemTag;
 use App\Models\MediaServer;
 use App\Models\User;
@@ -200,6 +201,23 @@ test('applies the text on top of the other filters', function () {
     $response = $this->actingAs($this->viewer)->get('/search?q=harbor&tab=movies&genre[]=Drama');
 
     expect(array_column($response->inertiaProps('items.data'), 'title'))->toBe(['Harbor Drama']);
+});
+
+test('narrows results by a person and studio, with the person filters after the scope filters', function () {
+    $amber = searchItem($this->movies, MediaItemType::Movie, 'Harbor Amber', ['studio' => 'Northwind Films']);
+    MediaItemPerson::query()->create(['media_item_id' => $amber->id, 'kind' => 'actor', 'name' => 'Soren Ashcombe']);
+    $birch = searchItem($this->movies, MediaItemType::Movie, 'Harbor Birch', ['studio' => 'Glasshouse Media']);
+    MediaItemPerson::query()->create(['media_item_id' => $birch->id, 'kind' => 'actor', 'name' => 'Soren Ashcombe']);
+    $quiet = searchItem($this->movies, MediaItemType::Movie, 'Quiet Amber', ['studio' => 'Northwind Films']);
+    MediaItemPerson::query()->create(['media_item_id' => $quiet->id, 'kind' => 'actor', 'name' => 'Soren Ashcombe']);
+
+    $response = $this->actingAs($this->viewer)->get('/search?q=harbor&tab=movies&actor[]=Soren%20Ashcombe&studio[]=Northwind%20Films');
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('items.data.0.title', 'Harbor Amber')
+        ->where('total', 1)
+        ->where('filters.4', ['key' => 'actor', 'label' => 'Actor', 'kind' => 'people', 'selected' => ['Soren Ashcombe']])
+        ->where('query', 'actor[]=Soren%20Ashcombe&studio[]=Northwind%20Films'));
 });
 
 test('shows no results without a search text', function () {

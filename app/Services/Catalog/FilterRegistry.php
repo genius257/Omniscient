@@ -15,6 +15,7 @@ use App\Services\Catalog\Filters\HdrFilter;
 use App\Services\Catalog\Filters\LanguageFilter;
 use App\Services\Catalog\Filters\LibraryFilter;
 use App\Services\Catalog\Filters\LosslessFilter;
+use App\Services\Catalog\Filters\PeopleFilter;
 use App\Services\Catalog\Filters\ResolutionFilter;
 use App\Services\Catalog\Filters\ServerFilter;
 use App\Services\Catalog\Filters\SizeFilter;
@@ -32,6 +33,11 @@ use Illuminate\Support\Collection;
 final class FilterRegistry
 {
     /**
+     * Person filter labels by kind (the kind is also the filter's URL key).
+     */
+    private const array PEOPLE = ['actor' => 'Actor', 'director' => 'Director', 'writer' => 'Writer'];
+
+    /**
      * @param  Collection<int, Library>|null  $searchLibraries  the libraries in scope on the search page (with
      *                                                          their servers loaded); null on a library page
      * @return list<Filter<mixed>>
@@ -46,14 +52,17 @@ final class FilterRegistry
             MediaItemType::Show => [
                 new ColumnRangeFilter('year', 'Year', 'year'),
                 $genre,
+                ...self::people($type),
                 $added,
                 new ColumnOptionsFilter('content_rating', 'Content rating', 'content_rating'),
+                new ColumnOptionsFilter('studio', 'Studio', 'studio', searchable: true),
             ],
             MediaItemType::Artist => [$genre, $added],
             MediaItemType::Album => [
                 new ColumnOptionsFilter('artist', 'Artist', 'parent_title', searchable: true),
                 new ColumnRangeFilter('year', 'Year', 'year'),
                 $genre,
+                new ColumnOptionsFilter('studio', 'Record label', 'studio', searchable: true),
                 $added,
             ],
             MediaItemType::Track => [
@@ -75,6 +84,21 @@ final class FilterRegistry
     }
 
     /**
+     * The kinds of people (actor, director, writer) a tab of this type can be filtered by. Shows list their
+     * cast; directors and writers are credited on episodes.
+     *
+     * @return list<string>
+     */
+    public static function peopleKinds(MediaItemType $type): array
+    {
+        return match ($type) {
+            MediaItemType::Movie, MediaItemType::Episode => ['actor', 'director', 'writer'],
+            MediaItemType::Show => ['actor'],
+            default => [],
+        };
+    }
+
+    /**
      * @return list<Filter<mixed>>
      */
     private static function video(MediaItemType $type, AddedFilter $added): array
@@ -82,12 +106,16 @@ final class FilterRegistry
         $subtitleLanguage = new LanguageFilter('subtitle_language', 'Subtitle language', StreamOptionsFilter::SUBTITLE);
         $subtitleSource = new SubtitleSourceFilter;
         $subtitleLanguage->shareStreamWith($subtitleSource);
+        // Plex gives episodes no studio of their own.
+        $studio = $type === MediaItemType::Movie ? [new ColumnOptionsFilter('studio', 'Studio', 'studio', searchable: true)] : [];
 
         return [
             new ColumnRangeFilter('year', 'Year', 'year'),
             new TagFilter('genre', 'Genre', 'genre', viaShow: $type === MediaItemType::Episode),
+            ...self::people($type),
             $added,
             new ColumnOptionsFilter('content_rating', 'Content rating', 'content_rating'),
+            ...$studio,
             new ResolutionFilter,
             new HdrFilter,
             new VersionOptionsFilter('video_codec', 'Video codec', 'video_codec', self::codecLabel(...)),
@@ -100,6 +128,14 @@ final class FilterRegistry
             new BitrateFilter(1000),
             new VersionOptionsFilter('container', 'Container', 'container', strtoupper(...)),
         ];
+    }
+
+    /**
+     * @return list<PeopleFilter>
+     */
+    private static function people(MediaItemType $type): array
+    {
+        return array_map(fn (string $kind): PeopleFilter => new PeopleFilter($kind, self::PEOPLE[$kind], $kind), self::peopleKinds($type));
     }
 
     /**

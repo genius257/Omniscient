@@ -34,6 +34,22 @@ test('saves a named view of a library tab with its canonical query', function ()
     ]);
 });
 
+test('keeps the picked people in a saved view and drops filters the tab does not have', function () {
+    $this->actingAs($this->viewer)->post(route('saved-views.store', [$this->library, 'episodes']), [
+        'name' => 'Ezra episodes',
+        'query' => 'writer[]=Fenna%20Holloway&studio[]=Harborline&actor[]=Soren%20Ashcombe&actor[]=Liesl%20Carraway&director[]=Ezra%20Starling',
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($this->viewer)->post(route('saved-views.store', [$this->library, 'shows']), [
+        'name' => 'Soren shows',
+        'query' => 'director[]=Ezra%20Starling&actor[]=Soren%20Ashcombe',
+    ])->assertSessionHasNoErrors();
+
+    expect($this->viewer->savedViews()->orderBy('id')->pluck('query')->all())->toBe([
+        'actor[]=Liesl%20Carraway&actor[]=Soren%20Ashcombe&director[]=Ezra%20Starling&writer[]=Fenna%20Holloway',
+        'actor[]=Soren%20Ashcombe',
+    ]);
+});
+
 test('saves a view without a query as all items', function () {
     $this->actingAs($this->viewer)->post(route('saved-views.store', [$this->library, 'shows']), ['name' => 'Everything']);
 

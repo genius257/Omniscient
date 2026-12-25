@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { FoldersTable } from '@/components/item/folders-table';
 import { ItemChildrenSection } from '@/components/item/item-children';
 import { ItemHero } from '@/components/item/item-hero';
 import { ItemOverview } from '@/components/item/item-overview';
@@ -9,7 +10,7 @@ import type { ItemPageProps } from '@/types/item';
 
 /**
  * Any item's page (movie, show, season, episode, artist, album, track): the backdrop hero, then the sections
- * that have content - overview, child items, media info and cast and crew.
+ * that have content - overview, child items, folders (admins), media info and cast and crew.
  */
 export default function ItemShow({
     item,
@@ -18,6 +19,7 @@ export default function ItemShow({
     children: childItems,
     people,
     canSeeFiles,
+    folders,
 }: ItemPageProps) {
     const summary =
         item.summary !== null && item.summary.trim() !== ''
@@ -41,6 +43,12 @@ export default function ItemShow({
 
                     {childItems !== null && (
                         <ItemChildrenSection childItems={childItems} />
+                    )}
+
+                    {folders !== null && folders.length > 0 && (
+                        <ItemSection title="Folders">
+                            <FoldersTable folders={folders} />
+                        </ItemSection>
                     )}
 
                     {versions.length > 0 && (

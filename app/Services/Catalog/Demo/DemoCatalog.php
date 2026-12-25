@@ -347,6 +347,8 @@ final class DemoCatalog
         $this->tags($showId, 'genre', $genres);
         $this->people($showId);
         $added = $this->addedAt();
+        $directors = array_map(fn (): string => $this->words->person(), range(1, $this->words->int(2, 4)));
+        $writers = array_map(fn (): string => $this->words->person(), range(1, $this->words->int(2, 3)));
 
         foreach ($episodesPerSeason as $season => $episodes) {
             $seasonKey = $this->nextRatingKey($library);
@@ -389,7 +391,14 @@ final class DemoCatalog
                     'plex_added_at' => $added,
                 ]);
 
-                $this->videoVersion($episodeId, $episodeTitle, $duration, movie: false);
+                $this->episodePeople($episodeId, $directors, $writers);
+                $this->videoVersion(
+                    $episodeId,
+                    sprintf('%s - S%02dE%02d - %s', $title, $season, $e, $episodeTitle),
+                    $duration,
+                    movie: false,
+                    folder: sprintf('/data/tv/%s/Season %02d', $title, $season),
+                );
             }
         }
     }
@@ -543,9 +552,10 @@ final class DemoCatalog
     }
 
     /**
-     * One version of a movie or episode with its file and streams.
+     * One version of a movie or episode with its file and streams. Files are named after `$title`, in `$folder`
+     * (default: the movie's own folder).
      */
-    private function videoVersion(int $itemId, string $title, int $duration, bool $movie): void
+    private function videoVersion(int $itemId, string $title, int $duration, bool $movie, ?string $folder = null): void
     {
         $resolution = $movie
             ? $this->words->weighted(['4k' => 20, '1080' => 50, '720' => 14, '576' => 3, '480' => 5, 'sd' => 8])
@@ -600,7 +610,7 @@ final class DemoCatalog
         ]);
 
         $size = (int) ($bitrate * 125 * $duration / 1000);
-        $folder = $movie ? "/data/movies/{$title}" : '/data/tv/'.$title;
+        $folder ??= "/data/movies/{$title}";
 
         if ($movie && $this->words->chance(0.02)) {
             $this->part($versionId, $itemId, "{$folder}/{$title} - part1.{$container}", intdiv($size, 2), $container, intdiv($duration, 2));
@@ -792,6 +802,41 @@ final class DemoCatalog
                 'media_item_id' => $itemId,
                 'kind' => $kind,
                 'name' => $this->words->person(),
+                'role' => $role,
+                'thumb' => null,
+                'position' => $positions[$kind],
+            ];
+        }
+    }
+
+    /**
+     * An episode's own credits, as Plex lists them: a director and a writer from the show's crew, sometimes a
+     * second writer and a guest star.
+     *
+     * @param  non-empty-list<string>  $directors
+     * @param  non-empty-list<string>  $writers
+     */
+    private function episodePeople(int $episodeId, array $directors, array $writers): void
+    {
+        $people = [['director', $this->words->pick($directors), null], ['writer', $this->words->pick($writers), null]];
+
+        if ($this->words->chance(0.2)) {
+            $people[] = ['writer', $this->words->person(), null];
+        }
+
+        if ($this->words->chance(0.3)) {
+            $people[] = ['actor', $this->words->person(), $this->words->pick(DemoWords::FIRST_NAMES)];
+        }
+
+        $positions = [];
+
+        foreach ($people as [$kind, $name, $role]) {
+            $positions[$kind] = ($positions[$kind] ?? -1) + 1;
+            $this->rows['media_item_people'][] = [
+                'id' => $this->nextId['media_item_people']++,
+                'media_item_id' => $episodeId,
+                'kind' => $kind,
+                'name' => $name,
                 'role' => $role,
                 'thumb' => null,
                 'position' => $positions[$kind],

@@ -179,6 +179,26 @@ function itemPageAlbum(Library $library): array
 }
 
 /**
+ * Hero text, a cast member or a crew member's link that is not there: plain text.
+ *
+ * @return array{label: string, href: null, tooltip: null}
+ */
+function itemPagePlain(string $label): array
+{
+    return ['label' => $label, 'href' => null, 'tooltip' => null];
+}
+
+/**
+ * Hero text that opens the item's library tab filtered by it.
+ *
+ * @return array{label: string, href: string, tooltip: string}
+ */
+function itemPageLinked(string $label, string $href, string $tooltip): array
+{
+    return ['label' => $label, 'href' => $href, 'tooltip' => $tooltip];
+}
+
+/**
  * The number of queries one visit of the page runs.
  */
 function itemPageQueries(Closure $visit): int
@@ -194,6 +214,7 @@ function itemPageQueries(Closure $visit): int
 test('shows a movie with its key facts, links and every version in one media table', function () {
     $library = Library::factory()->for($this->server)->create(['title' => 'Movies']);
     [$movie, $uhd, $hd] = itemPageMovie($library);
+    $tab = "/libraries/{$library->id}/movies";
 
     $response = $this->actingAs($this->viewer)->get(route('items.show', $movie));
 
@@ -208,9 +229,27 @@ test('shows a movie with its key facts, links and every version in one media tab
             'thumbUrl' => "/artwork/{$movie->id}/thumb?width=640",
             'artUrl' => "/artwork/{$movie->id}/art?width=1920",
             'shape' => 'poster',
-            'meta' => ['2019', '2 h 4 min', 'PG-13', 'Drama, Mystery, Thriller'],
-            'meta2' => ['Audience rating 7.4', 'Imaginary Pictures', 'Added 2024-05-12'],
-            'highlights' => ['4K', 'Dolby Vision', 'TrueHD Atmos 7.1', '2 versions'],
+            'meta' => [
+                [itemPageLinked('2019', "{$tab}?year_min=2019&year_max=2019", 'Movies from 2019')],
+                [itemPagePlain('2 h 4 min')],
+                [itemPageLinked('PG-13', "{$tab}?content_rating[]=PG-13", 'Movies rated PG-13')],
+                [
+                    itemPageLinked('Drama', "{$tab}?genre[]=Drama", 'Movies in Drama'),
+                    itemPageLinked('Mystery', "{$tab}?genre[]=Mystery", 'Movies in Mystery'),
+                    itemPageLinked('Thriller', "{$tab}?genre[]=Thriller", 'Movies in Thriller'),
+                ],
+            ],
+            'meta2' => [
+                [itemPagePlain('Audience rating 7.4')],
+                [itemPageLinked('Imaginary Pictures', "{$tab}?studio[]=Imaginary%20Pictures", 'Movies from Imaginary Pictures')],
+                [itemPagePlain('Added 2024-05-12')],
+            ],
+            'highlights' => [
+                itemPageLinked('4K', "{$tab}?resolution[]=4k", 'Movies in 4K'),
+                itemPageLinked('Dolby Vision', "{$tab}?hdr[]=dolby_vision", 'Movies in Dolby Vision'),
+                itemPageLinked('TrueHD Atmos 7.1', "{$tab}?audio_codec[]=truehd&channels[]=8", 'Movies with TrueHD 7.1 audio'),
+                itemPagePlain('2 versions'),
+            ],
             'links' => [
                 ['label' => 'TMDB', 'url' => 'https://www.themoviedb.org/movie/91101'],
                 ['label' => 'IMDb', 'url' => 'https://www.imdb.com/title/tt0001101/'],
@@ -250,7 +289,31 @@ test('shows a movie with its key facts, links and every version in one media tab
         ->where('availableOn', [])
         ->where('children', null)
         ->where('people', ['cast' => [], 'crew' => []])
+        ->where('folders', null)
         ->where('canSeeFiles', false));
+});
+
+test('links the audio pill to the codec alone when the filters cannot take its channel count', function (?int $channels, string $label) {
+    $movie = itemPageItem(Library::factory()->for($this->server)->create(), MediaItemType::Movie);
+    itemPageVersion($movie, ['audio_codec' => 'aac', 'audio_channels' => $channels]);
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $movie));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('item.highlights', [
+        itemPageLinked($label, "/libraries/{$movie->library_id}/movies?audio_codec[]=aac", 'Movies with AAC audio'),
+    ]));
+})->with([
+    'unknown' => [null, 'AAC'],
+    'more than the filter accepts' => [99, 'AAC 99 channels'],
+]);
+
+test('leaves a resolution the Resolution filter does not offer as plain text', function () {
+    $movie = itemPageItem(Library::factory()->for($this->server)->create(), MediaItemType::Movie);
+    itemPageVersion($movie, ['video_resolution' => '8k']);
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $movie));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('item.highlights', [itemPagePlain('8K')]));
 });
 
 test('shows the exact frame rate of a video stream without trailing zeros, else the version\'s label', function (?float $frameRate, string $details) {
@@ -273,6 +336,7 @@ test('shows admins the files of each version', function () {
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('canSeeFiles', true)
+        ->where('folders', null)
         ->where('versions.0.files', [['path' => '/media/movies/The Synthetic Signal (2019)/The Synthetic Signal (2019).mkv', 'size' => '58.9 GB']])
         ->where('versions.1.files', [
             ['path' => '/media/movies/The Synthetic Signal (2019)/Part 1.mp4', 'size' => '3.0 GB'],
@@ -282,6 +346,7 @@ test('shows admins the files of each version', function () {
 
 test('lists at most 40 actors with their characters, then directors and writers', function () {
     $movie = itemPageItem(Library::factory()->for($this->server)->create(), MediaItemType::Movie);
+    $tab = "/libraries/{$movie->library_id}/movies";
     $extras = array_map(fn (int $number): array => ['actor', "Extra Number {$number}"], range(3, 41));
     itemPageDetails($movie, people: [
         ['writer', 'Eli Madeup'],
@@ -295,12 +360,12 @@ test('lists at most 40 actors with their characters, then directors and writers'
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('people.cast', 40)
-        ->where('people.cast.0', ['name' => 'Ada Placeholder', 'role' => 'The Courier', 'initials' => 'AP'])
-        ->where('people.cast.1', ['name' => 'Cher', 'role' => null, 'initials' => 'C'])
+        ->where('people.cast.0', ['name' => 'Ada Placeholder', 'role' => 'The Courier', 'initials' => 'AP', 'href' => "{$tab}?actor[]=Ada%20Placeholder", 'tooltip' => 'Movies with Ada Placeholder'])
+        ->where('people.cast.1', ['name' => 'Cher', 'role' => null, 'initials' => 'C', 'href' => "{$tab}?actor[]=Cher", 'tooltip' => 'Movies with Cher'])
         ->where('people.cast.39.name', 'Extra Number 40')
         ->where('people.crew', [
-            ['name' => 'Dana  Fictional ', 'job' => 'Director', 'initials' => 'DF'],
-            ['name' => 'Eli Madeup', 'job' => 'Writer', 'initials' => 'EM'],
+            ['name' => 'Dana  Fictional ', 'job' => 'Director', 'initials' => 'DF', 'href' => "{$tab}?director[]=Dana%20%20Fictional%20", 'tooltip' => 'Movies directed by Dana  Fictional '],
+            ['name' => 'Eli Madeup', 'job' => 'Writer', 'initials' => 'EM', 'href' => "{$tab}?writer[]=Eli%20Madeup", 'tooltip' => 'Movies written by Eli Madeup'],
         ]));
 });
 
@@ -308,13 +373,21 @@ test('shows a show with its seasons in order and only children of its own librar
     $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(['title' => 'TV Shows']);
     ['show' => $show, 'seasons' => $seasons] = itemPageShow($library);
     itemPageItem(Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(), MediaItemType::Season, ['parent_rating_key' => $show->rating_key]);
+    $tab = "/libraries/{$library->id}/shows";
 
     $response = $this->actingAs($this->viewer)->get(route('items.show', $show));
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('item.meta', ['2019', 'TV-14', 'Drama, Mystery'])
-        ->where('item.meta2', ['Placeholder Network', 'Added 2024-05-12'])
-        ->where('item.highlights', ['3 seasons', '31 episodes'])
+        ->where('item.meta', [
+            [itemPageLinked('2019', "{$tab}?year_min=2019&year_max=2019", 'Shows from 2019')],
+            [itemPageLinked('TV-14', "{$tab}?content_rating[]=TV-14", 'Shows rated TV-14')],
+            [itemPageLinked('Drama', "{$tab}?genre[]=Drama", 'Shows in Drama'), itemPageLinked('Mystery', "{$tab}?genre[]=Mystery", 'Shows in Mystery')],
+        ])
+        ->where('item.meta2', [
+            [itemPageLinked('Placeholder Network', "{$tab}?studio[]=Placeholder%20Network", 'Shows from Placeholder Network')],
+            [itemPagePlain('Added 2024-05-12')],
+        ])
+        ->where('item.highlights', [itemPagePlain('3 seasons'), itemPagePlain('31 episodes')])
         ->where('item.links', [
             ['label' => 'TMDB', 'url' => 'https://www.themoviedb.org/tv/62101'],
             ['label' => 'IMDb', 'url' => 'https://www.imdb.com/title/tt0002101/'],
@@ -327,6 +400,19 @@ test('shows a show with its seasons in order and only children of its own librar
         ->where('versions', []));
 });
 
+test('links the cast of a show but not its crew, as the Shows tab filters by actor only', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
+    ['show' => $show] = itemPageShow($library);
+    itemPageDetails($show, people: [['actor', 'Ada Placeholder', 'The Gardener'], ['director', 'Dana Fictional']]);
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $show));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('people', [
+        'cast' => [['name' => 'Ada Placeholder', 'role' => 'The Gardener', 'initials' => 'AP', 'href' => "/libraries/{$library->id}/shows?actor[]=Ada%20Placeholder", 'tooltip' => 'Shows with Ada Placeholder']],
+        'crew' => [['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'href' => null, 'tooltip' => null]],
+    ]));
+});
+
 test('shows a season with its episodes as rows, falling back to the show backdrop', function () {
     $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(['title' => 'TV Shows']);
     ['show' => $show, 'season' => $season, 'episode' => $episode, 'second' => $second] = itemPageShow($library);
@@ -335,7 +421,7 @@ test('shows a season with its episodes as rows, falling back to the show backdro
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('item.artUrl', "/artwork/{$show->id}/art?width=1920")
-        ->where('item.meta', ['Quiet Orchard', '2 episodes', '2021'])
+        ->where('item.meta', [[itemPagePlain('Quiet Orchard')], [itemPagePlain('2 episodes')], [itemPagePlain('2021')]])
         ->where('item.links', [['label' => 'TMDB', 'url' => 'https://www.themoviedb.org/tv/62101/season/2']])
         ->where('breadcrumbs', [
             ['title' => 'TV Shows', 'href' => "/libraries/{$library->id}"],
@@ -372,17 +458,41 @@ test('shows a season with its episodes as rows, falling back to the show backdro
         ]));
 });
 
+test('links nothing on a season page, as seasons have no library tab', function () {
+    ['season' => $season] = itemPageShow(Library::factory()->for($this->server)->ofType(LibraryType::Show)->create());
+    $season->update(['year' => 2021, 'studio' => 'Placeholder Network', 'content_rating' => 'TV-14']);
+    itemPageDetails($season, ['Drama'], people: [['actor', 'Ada Placeholder'], ['director', 'Dana Fictional']]);
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $season));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('item.meta', [[itemPagePlain('Quiet Orchard')], [itemPagePlain('2 episodes')], [itemPagePlain('2021')]])
+        ->where('item.meta2', [[itemPagePlain('Placeholder Network')], [itemPagePlain('Added 2024-05-12')]])
+        ->where('people', [
+            'cast' => [['name' => 'Ada Placeholder', 'role' => null, 'initials' => 'AP', 'href' => null, 'tooltip' => null]],
+            'crew' => [['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'href' => null, 'tooltip' => null]],
+        ]));
+});
+
 test('shows an episode with its number, show links and the show backdrop', function () {
     $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(['title' => 'TV Shows']);
     ['show' => $show, 'season' => $season, 'episode' => $episode] = itemPageShow($library);
+    $episode->update(['studio' => 'Placeholder Network']);
+    $tab = "/libraries/{$library->id}/episodes";
 
     $response = $this->actingAs($this->viewer)->get(route('items.show', $episode));
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('item.shape', 'wide')
         ->where('item.artUrl', "/artwork/{$show->id}/art?width=1920")
-        ->where('item.meta', ['Quiet Orchard', 'S02E05', '2021-03-01', '42 min'])
-        ->where('item.highlights', ['4K', 'HDR10', 'E-AC3 5.1', '2 versions'])
+        ->where('item.meta', [[itemPagePlain('Quiet Orchard')], [itemPagePlain('S02E05')], [itemPagePlain('2021-03-01')], [itemPagePlain('42 min')]])
+        ->where('item.meta2', [[itemPagePlain('Placeholder Network')], [itemPagePlain('Added 2024-05-12')]])
+        ->where('item.highlights', [
+            itemPageLinked('4K', "{$tab}?resolution[]=4k", 'Episodes in 4K'),
+            itemPageLinked('HDR10', "{$tab}?hdr[]=hdr10", 'Episodes in HDR10'),
+            itemPageLinked('E-AC3 5.1', "{$tab}?audio_codec[]=eac3&channels[]=6", 'Episodes with E-AC3 5.1 audio'),
+            itemPagePlain('2 versions'),
+        ])
         ->where('item.links', [
             ['label' => 'TMDB', 'url' => 'https://www.themoviedb.org/tv/62101/season/2/episode/5'],
             ['label' => 'IMDb', 'url' => 'https://www.imdb.com/title/tt0002125/'],
@@ -396,6 +506,23 @@ test('shows an episode with its number, show links and the show backdrop', funct
         ])
         ->has('versions', 2)
         ->where('children', null));
+});
+
+test('links the cast and crew of an episode to the Episodes tab', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
+    ['episode' => $episode] = itemPageShow($library);
+    itemPageDetails($episode, people: [['actor', 'Ada Placeholder', 'The Gardener'], ['director', 'Dana Fictional'], ['writer', 'Eli Madeup']]);
+    $tab = "/libraries/{$library->id}/episodes";
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $episode));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('people', [
+        'cast' => [['name' => 'Ada Placeholder', 'role' => 'The Gardener', 'initials' => 'AP', 'href' => "{$tab}?actor[]=Ada%20Placeholder", 'tooltip' => 'Episodes with Ada Placeholder']],
+        'crew' => [
+            ['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'href' => "{$tab}?director[]=Dana%20Fictional", 'tooltip' => 'Episodes directed by Dana Fictional'],
+            ['name' => 'Eli Madeup', 'job' => 'Writer', 'initials' => 'EM', 'href' => "{$tab}?writer[]=Eli%20Madeup", 'tooltip' => 'Episodes written by Eli Madeup'],
+        ],
+    ]));
 });
 
 test('shows an artist with albums by year, then title, undated last, captioned by year', function () {
@@ -412,7 +539,13 @@ test('shows an artist with albums by year, then title, undated last, captioned b
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('item.shape', 'round')
-        ->where('item.meta', ['Rock, Pop', '4 albums'])
+        ->where('item.meta', [
+            [
+                itemPageLinked('Rock', "/libraries/{$library->id}/artists?genre[]=Rock", 'Artists in Rock'),
+                itemPageLinked('Pop', "/libraries/{$library->id}/artists?genre[]=Pop", 'Artists in Pop'),
+            ],
+            [itemPagePlain('4 albums')],
+        ])
         ->where('item.highlights', [])
         ->where('item.links', [['label' => 'MusicBrainz', 'url' => 'https://musicbrainz.org/artist/00000000-0000-4000-8000-000000003101']])
         ->where('children.title', 'Albums')
@@ -423,6 +556,7 @@ test('shows an artist with albums by year, then title, undated last, captioned b
 test('shows an album with its tracks grouped by disc', function () {
     $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create(['title' => 'Music']);
     ['album' => $album, 'tracks' => [$guest, $second, $first]] = itemPageAlbum($library);
+    $tab = "/libraries/{$library->id}/albums";
     $track = fn (MediaItem $track, int $number, ?string $artist): array => [
         'id' => $track->id,
         'href' => "/items/{$track->id}",
@@ -437,9 +571,18 @@ test('shows an album with its tracks grouped by disc', function () {
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('item.shape', 'square')
-        ->where('item.meta', ['The Placeholder Band', '2020', '3 tracks', '11 min'])
-        ->where('item.meta2', ['Rock, Indie', 'Fake Records', 'Added 2024-05-12'])
-        ->where('item.highlights', ['FLAC'])
+        ->where('item.meta', [
+            [itemPagePlain('The Placeholder Band')],
+            [itemPageLinked('2020', "{$tab}?year_min=2020&year_max=2020", 'Albums from 2020')],
+            [itemPagePlain('3 tracks')],
+            [itemPagePlain('11 min')],
+        ])
+        ->where('item.meta2', [
+            [itemPageLinked('Rock', "{$tab}?genre[]=Rock", 'Albums in Rock'), itemPageLinked('Indie', "{$tab}?genre[]=Indie", 'Albums in Indie')],
+            [itemPageLinked('Fake Records', "{$tab}?studio[]=Fake%20Records", 'Albums from Fake Records')],
+            [itemPagePlain('Added 2024-05-12')],
+        ])
+        ->where('item.highlights', [itemPagePlain('FLAC')])
         ->where('item.links', [['label' => 'MusicBrainz', 'url' => 'https://musicbrainz.org/release-group/00000000-0000-4000-8000-000000003111']])
         ->where('children', [
             'layout' => 'tracks',
@@ -474,8 +617,8 @@ test('shows a track with its artist, album and one audio row from its version', 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('item.originalTitle', null)
         ->where('item.artUrl', "/artwork/{$artist->id}/art?width=1920")
-        ->where('item.meta', ['A Guest Singer', 'Imaginary Tunes', '3:45'])
-        ->where('item.highlights', ['FLAC'])
+        ->where('item.meta', [[itemPagePlain('A Guest Singer')], [itemPagePlain('Imaginary Tunes')], [itemPagePlain('3:45')]])
+        ->where('item.highlights', [itemPageLinked('FLAC', "/libraries/{$library->id}/tracks?audio_codec[]=flac", 'Tracks in FLAC')])
         ->where('item.links', [])
         ->where('breadcrumbs', [
             ['title' => 'Music', 'href' => "/libraries/{$library->id}"],
@@ -545,10 +688,10 @@ test('sends guests to the login page when guest browsing is off', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('runs the same number of queries however many children and versions an item has', function () {
+test('runs the same number of queries however many children and versions an item has', function (User $viewer) {
     $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
     ['season' => $season, 'episode' => $episode] = itemPageShow($library);
-    $this->actingAs($this->viewer)->get(route('items.show', $season))->assertOk();
+    $this->actingAs($viewer)->get(route('items.show', $season))->assertOk();
     $visitSeason = fn () => $this->get(route('items.show', $season))->assertOk();
     $visitEpisode = fn () => $this->get(route('items.show', $episode))->assertOk();
     $before = [itemPageQueries($visitSeason), itemPageQueries($visitEpisode)];
@@ -561,4 +704,7 @@ test('runs the same number of queries however many children and versions an item
     $after = [itemPageQueries($visitSeason), itemPageQueries($visitEpisode)];
 
     expect($after)->toBe($before);
-});
+})->with([
+    'user' => [fn () => User::factory()->create()],
+    'admin, who sees files and folders' => [fn () => User::factory()->admin()->create()],
+]);

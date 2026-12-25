@@ -10,9 +10,13 @@ use App\Support\MediaCard;
 
 /**
  * The hero of an item page: artwork, title and the key facts per type (`meta` first line, `meta2` muted
- * second line, `highlights` as pills), plus links to the metadata sites the item is matched on.
+ * second line, `highlights` as pills), plus links to the metadata sites the item is matched on. A line is a
+ * list of parts (joined by " · "), each a list of segments (joined by ", ": the genres); facts the item's
+ * library tab can filter by link there (`FilterLinks`).
  *
- * @phpstan-type HeroItem array{id: int, type: string, title: string, originalTitle: string|null, summary: string|null, thumbUrl: string|null, artUrl: string|null, shape: 'poster'|'wide'|'square'|'round', meta: list<string>, meta2: list<string>, highlights: list<string>, links: list<array{label: string, url: string}>}
+ * @phpstan-import-type HeroText from FilterLinks
+ *
+ * @phpstan-type HeroItem array{id: int, type: string, title: string, originalTitle: string|null, summary: string|null, thumbUrl: string|null, artUrl: string|null, shape: 'poster'|'wide'|'square'|'round', meta: list<list<HeroText>>, meta2: list<list<HeroText>>, highlights: list<HeroText>, links: list<array{label: string, url: string}>}
  */
 final class HeroPresenter
 {
@@ -26,6 +30,7 @@ final class HeroPresenter
     public function present(ItemFamily $family): array
     {
         $item = $family->item;
+        $links = FilterLinks::for($item);
 
         return [
             'id' => $item->id,
@@ -36,9 +41,9 @@ final class HeroPresenter
             'thumbUrl' => $item->artworkUrl('thumb', 640),
             'artUrl' => $item->artworkUrl('art', 1920) ?? $family->backdropParent()?->artworkUrl('art', 1920),
             'shape' => MediaCard::shape($item->type),
-            'meta' => $this->meta($family),
-            'meta2' => $this->meta2($family),
-            'highlights' => $this->highlights($family),
+            'meta' => $this->meta($family, $links),
+            'meta2' => $this->meta2($family, $links),
+            'highlights' => $this->highlights($family, $links),
             'links' => $this->links($family),
         ];
     }
@@ -54,37 +59,49 @@ final class HeroPresenter
     }
 
     /**
-     * @return list<string>
+     * @return list<list<HeroText>>
      */
-    private function meta(ItemFamily $family): array
+    private function meta(ItemFamily $family, FilterLinks $links): array
     {
         $item = $family->item;
 
-        return Formats::present(match ($item->type) {
-            MediaItemType::Movie => [$this->year($item), Formats::duration($item->duration), $item->content_rating, $this->genres($item)],
-            MediaItemType::Show => [$this->year($item), $item->content_rating, $this->genres($item)],
+        return self::parts(match ($item->type) {
+            MediaItemType::Movie => [
+                [$links->year($item->year)],
+                [FilterLinks::plain(Formats::duration($item->duration))],
+                [$links->contentRating($item->content_rating)],
+                $this->genres($item, $links),
+            ],
+            MediaItemType::Show => [
+                [$links->year($item->year)],
+                [$links->contentRating($item->content_rating)],
+                $this->genres($item, $links),
+            ],
             MediaItemType::Season => [
-                $family->show->title ?? $item->parent_title,
-                Formats::count($family->children->count(), 'episode'),
-                $this->year($item) ?? $this->year($family->children->first()),
+                [FilterLinks::plain($family->show->title ?? $item->parent_title)],
+                [FilterLinks::plain(Formats::count($family->children->count(), 'episode'))],
+                [$links->year($item->year ?? $family->children->first()?->year)],
             ],
             MediaItemType::Episode => [
-                $family->show->title ?? $item->grandparent_title,
-                MediaCard::episodeNumber($item->parent_index, $item->index),
-                Formats::date($item->originally_available_at),
-                Formats::duration($item->duration),
+                [FilterLinks::plain($family->show->title ?? $item->grandparent_title)],
+                [FilterLinks::plain(MediaCard::episodeNumber($item->parent_index, $item->index))],
+                [FilterLinks::plain(Formats::date($item->originally_available_at))],
+                [FilterLinks::plain(Formats::duration($item->duration))],
             ],
-            MediaItemType::Artist => [$this->genres($item), Formats::count($family->children->count(), 'album')],
+            MediaItemType::Artist => [
+                $this->genres($item, $links),
+                [FilterLinks::plain(Formats::count($family->children->count(), 'album'))],
+            ],
             MediaItemType::Album => [
-                $family->artist->title ?? $item->parent_title,
-                $this->year($item),
-                Formats::count($family->children->count(), 'track'),
-                Formats::duration((int) $family->children->sum('duration')),
+                [FilterLinks::plain($family->artist->title ?? $item->parent_title)],
+                [$links->year($item->year)],
+                [FilterLinks::plain(Formats::count($family->children->count(), 'track'))],
+                [FilterLinks::plain(Formats::duration((int) $family->children->sum('duration')))],
             ],
             MediaItemType::Track => [
-                $item->original_title ?? $family->artist->title ?? $item->grandparent_title,
-                $family->album->title ?? $item->parent_title,
-                Formats::clock($item->duration),
+                [FilterLinks::plain($item->original_title ?? $family->artist->title ?? $item->grandparent_title)],
+                [FilterLinks::plain($family->album->title ?? $item->parent_title)],
+                [FilterLinks::plain(Formats::clock($item->duration))],
             ],
         });
     }
@@ -93,35 +110,35 @@ final class HeroPresenter
      * Audience rating, an album's genres (its first line names the artist instead), the studio or record
      * label, and when the item was added.
      *
-     * @return list<string>
+     * @return list<list<HeroText>>
      */
-    private function meta2(ItemFamily $family): array
+    private function meta2(ItemFamily $family, FilterLinks $links): array
     {
         $item = $family->item;
 
-        return Formats::present([
-            $item->audience_rating === null ? null : 'Audience rating '.number_format((float) $item->audience_rating, 1),
-            $item->type === MediaItemType::Album ? $this->genres($item) : null,
-            $item->studio,
-            $item->plex_added_at === null ? null : 'Added '.Formats::date($item->plex_added_at),
+        return self::parts([
+            [FilterLinks::plain($item->audience_rating === null ? null : 'Audience rating '.number_format((float) $item->audience_rating, 1))],
+            $item->type === MediaItemType::Album ? $this->genres($item, $links) : [],
+            [$links->studio($item->studio)],
+            [FilterLinks::plain($item->plex_added_at === null ? null : 'Added '.Formats::date($item->plex_added_at))],
         ]);
     }
 
     /**
-     * @return list<string>
+     * @return list<HeroText>
      */
-    private function highlights(ItemFamily $family): array
+    private function highlights(ItemFamily $family, FilterLinks $links): array
     {
         $item = $family->item;
 
         return match ($item->type) {
-            MediaItemType::Movie, MediaItemType::Episode => $this->videoHighlights($item),
-            MediaItemType::Show => Formats::present([
-                Formats::count($family->children->count(), 'season'),
-                $this->episodeCount($family),
+            MediaItemType::Movie, MediaItemType::Episode => $this->videoHighlights($item, $links),
+            MediaItemType::Show => self::segments([
+                FilterLinks::plain(Formats::count($family->children->count(), 'season')),
+                FilterLinks::plain($this->episodeCount($family)),
             ]),
-            MediaItemType::Album => Formats::present([$this->sharedFormat($family)]),
-            MediaItemType::Track => Formats::present([Formats::codec($item->versions->first()?->audio_codec)]),
+            MediaItemType::Album => self::segments([FilterLinks::plain($this->sharedFormat($family))]),
+            MediaItemType::Track => self::segments([$links->format($item->versions->first()?->audio_codec)]),
             MediaItemType::Season, MediaItemType::Artist => [],
         };
     }
@@ -129,9 +146,9 @@ final class HeroPresenter
     /**
      * Resolution, HDR and main audio of the best version, and how many versions there are when more than one.
      *
-     * @return list<string>
+     * @return list<HeroText>
      */
-    private function videoHighlights(MediaItem $item): array
+    private function videoHighlights(MediaItem $item, FilterLinks $links): array
     {
         $best = $this->versions->best($item->versions);
 
@@ -140,12 +157,13 @@ final class HeroPresenter
         }
 
         $count = $item->versions->count();
+        $audio = $this->versions->mainAudio($best);
 
-        return Formats::present([
-            Formats::resolution($best->video_resolution),
-            Formats::hdr($best->hdr),
-            $this->versions->audioSummary($best),
-            $count > 1 ? Formats::count($count, 'version') : null,
+        return self::segments([
+            $links->resolution($best->video_resolution),
+            $links->hdr($best->hdr),
+            $audio === null ? null : $links->audio($audio['label'], $audio['codec'], $audio['channels']),
+            FilterLinks::plain($count > 1 ? Formats::count($count, 'version') : null),
         ]);
     }
 
@@ -224,21 +242,47 @@ final class HeroPresenter
         return $present;
     }
 
-    private function year(?MediaItem $item): ?string
+    /**
+     * Up to three genres, one segment each.
+     *
+     * @return list<HeroText|null>
+     */
+    private function genres(MediaItem $item, FilterLinks $links): array
     {
-        return $item?->year === null ? null : (string) $item->year;
+        return array_values($item->tags
+            ->where('kind', 'genre')
+            ->take(self::MAX_GENRES)
+            ->map(fn (MediaItemTag $tag): ?array => $links->genre($tag->value))
+            ->all());
     }
 
     /**
-     * Up to three genres: "Drama, Mystery".
+     * The parts that have text, each with its segments that have text.
+     *
+     * @param  list<list<HeroText|null>>  $parts
+     * @return list<list<HeroText>>
      */
-    private function genres(MediaItem $item): ?string
+    private static function parts(array $parts): array
     {
-        $genres = $item->tags
-            ->where('kind', 'genre')
-            ->take(self::MAX_GENRES)
-            ->map(fn (MediaItemTag $tag): string => $tag->value);
+        $present = [];
 
-        return $genres->isEmpty() ? null : $genres->implode(', ');
+        foreach ($parts as $segments) {
+            $segments = self::segments($segments);
+
+            if ($segments !== []) {
+                $present[] = $segments;
+            }
+        }
+
+        return $present;
+    }
+
+    /**
+     * @param  list<HeroText|null>  $segments
+     * @return list<HeroText>
+     */
+    private static function segments(array $segments): array
+    {
+        return array_values(array_filter($segments, fn (?array $segment): bool => $segment !== null));
     }
 }

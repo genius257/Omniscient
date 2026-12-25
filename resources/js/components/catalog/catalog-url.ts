@@ -94,6 +94,7 @@ export function withPendingSelection(
     return filters.map((filter): FilterDefinition => {
         switch (filter.kind) {
             case 'options':
+            case 'people':
                 return {
                     ...filter,
                     selected: optionParamValues(params, filter.key),
@@ -122,6 +123,7 @@ export function withPendingSelection(
 export function selectedCount(filter: FilterDefinition): number {
     switch (filter.kind) {
         case 'options':
+        case 'people':
             return filter.selected.length;
         case 'range':
             return filter.selectedMin !== null || filter.selectedMax !== null

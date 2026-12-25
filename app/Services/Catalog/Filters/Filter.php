@@ -2,6 +2,7 @@
 
 namespace App\Services\Catalog\Filters;
 
+use Closure;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -55,6 +56,41 @@ abstract class Filter
      * @return array<string, mixed>
      */
     abstract public function definition(mixed $value): array;
+
+    /**
+     * The distinct strings of a `name[]` list (or a single `name` value), sorted, at most `$limit` of them; null
+     * when there are none. Empty values, values over 255 characters and values the callback refuses are
+     * dropped.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @param  (Closure(string): bool)|null  $accepts
+     * @return list<string>|null
+     */
+    protected static function strings(array $input, string $name, int $limit, ?Closure $accepts = null): ?array
+    {
+        $raw = $input[$name] ?? null;
+
+        if (is_string($raw)) {
+            $raw = [$raw];
+        }
+
+        if (! is_array($raw)) {
+            return null;
+        }
+
+        $values = [];
+
+        foreach ($raw as $value) {
+            if (is_string($value) && $value !== '' && mb_strlen($value) <= 255 && ($accepts === null || $accepts($value))) {
+                $values[$value] = true;
+            }
+        }
+
+        $values = array_map(strval(...), array_keys($values));
+        sort($values, SORT_STRING);
+
+        return $values === [] ? null : array_slice($values, 0, $limit);
+    }
 
     /**
      * A non-negative number from the input, or null.

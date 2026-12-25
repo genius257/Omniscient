@@ -65,23 +65,36 @@ final class VersionsPresenter
     }
 
     /**
-     * The main audio of a version for the hero: "TrueHD Atmos 7.1", from its default (else first) audio stream
-     * or, without stream details, from the version.
+     * The main audio of a version for the hero: its label ("TrueHD Atmos 7.1") and the stored codec and
+     * channel count it describes, from its default (else first) audio stream or, without stream details,
+     * from the version. Null when the codec is unknown.
+     *
+     * @return array{label: string, codec: string, channels: int|null}|null
      */
-    public function audioSummary(MediaVersion $version): ?string
+    public function mainAudio(MediaVersion $version): ?array
     {
         $audio = $version->streams->where('stream_type', ServerItemStream::AUDIO);
         $stream = $audio->firstWhere('is_default', true) ?? $audio->first();
 
         if ($stream === null) {
-            $codec = Formats::codec($version->audio_codec, $version->audio_profile);
+            $codec = $version->audio_codec;
+            $label = Formats::codec($codec, $version->audio_profile);
             $channels = $version->audio_channels;
         } else {
-            $codec = $this->audioCodec($stream);
+            $codec = $stream->codec;
+            $label = $this->audioCodec($stream);
             $channels = $stream->channels ?? $version->audio_channels;
         }
 
-        return $codec === null ? null : implode(' ', Formats::present([$codec, Formats::channels($channels)]));
+        if ($codec === null || $label === null) {
+            return null;
+        }
+
+        return [
+            'label' => implode(' ', Formats::present([$label, Formats::channels($channels)])),
+            'codec' => $codec,
+            'channels' => $channels,
+        ];
     }
 
     /**

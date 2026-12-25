@@ -106,7 +106,8 @@ test('shows a library tab with its items as cards, the sort, table columns and f
         ->where('columns.6', ['key' => 'size', 'label' => 'Size', 'sort' => 'size', 'align' => 'end'])
         ->where('filters.0', ['key' => 'year', 'label' => 'Year', 'kind' => 'range', 'unit' => null, 'step' => 1, 'selectedMin' => null, 'selectedMax' => null])
         ->where('filters.1', ['key' => 'genre', 'label' => 'Genre', 'kind' => 'options', 'selected' => [], 'searchable' => true])
-        ->where('filters.2', ['key' => 'added', 'label' => 'Added', 'kind' => 'date-range', 'selectedFrom' => null, 'selectedTo' => null])
+        ->where('filters.2', ['key' => 'actor', 'label' => 'Actor', 'kind' => 'people', 'selected' => []])
+        ->where('filters.5', ['key' => 'added', 'label' => 'Added', 'kind' => 'date-range', 'selectedFrom' => null, 'selectedTo' => null])
         ->where('activeFilterCount', 0)
         ->where('query', '')
         ->where('resetHref', "/libraries/{$library->id}/movies")
@@ -336,6 +337,8 @@ test('ignores invalid filter values', function (string $query) {
     'date in another format' => ['added_to=12/05/2024'],
     'toggle not 1' => ['lossless=yes'],
     'nested arrays' => ['genre[0][]=Drama'],
+    'empty person' => ['actor[]='],
+    'person name over 255 characters' => ['director[]='.str_repeat('a', 256)],
     'unknown sort and order' => ['sort=bogus&order=sideways&mode=list'],
 ]);
 

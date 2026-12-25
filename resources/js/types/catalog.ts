@@ -64,11 +64,38 @@ export type ToggleFilterDefinition = {
     selected: boolean;
 };
 
+/**
+ * A person filter (actor, director, writer). URL: `key[]=Name`; every picked person must be in the item.
+ * People are found by searching; there is no option list and no facet.
+ */
+export type PeopleFilterDefinition = {
+    key: string; // 'actor' | 'director' | 'writer'
+    label: string; // 'Actor' | 'Director' | 'Writer'
+    kind: 'people';
+    selected: string[];
+};
+
 export type FilterDefinition =
     | OptionsFilterDefinition
     | RangeFilterDefinition
     | DateRangeFilterDefinition
-    | ToggleFilterDefinition;
+    | ToggleFilterDefinition
+    | PeopleFilterDefinition;
+
+/**
+ * A match of the people search (`people.suggest`): the name and how many items of the tab's type it is in.
+ */
+export type PersonSuggestion = {
+    name: string;
+    count: number;
+};
+
+/**
+ * The `people.suggest` answer: at most 8 people, best first.
+ */
+export type PeopleSuggestions = {
+    people: PersonSuggestion[];
+};
 
 export type FacetOption = {
     value: string;

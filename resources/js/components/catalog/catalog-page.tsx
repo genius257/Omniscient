@@ -113,6 +113,18 @@ function CatalogLayout(props: CatalogPageProps) {
                 <SheetContent
                     side="left"
                     className="w-[85vw] max-w-80 gap-0 overflow-y-auto p-0 pt-8"
+                    onEscapeKeyDown={(event) => {
+                        // Escape in a filled person search field clears the field instead of closing the drawer.
+                        const target = event.target;
+
+                        if (
+                            target instanceof HTMLInputElement &&
+                            target.matches('[data-clears-on-escape]') &&
+                            target.value !== ''
+                        ) {
+                            event.preventDefault();
+                        }
+                    }}
                 >
                     <SheetHeader className="sr-only">
                         <SheetTitle>Filters</SheetTitle>

@@ -1,11 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { HeroTextLabel } from '@/components/item/filter-link';
 import { HighlightPills } from '@/components/item/pills';
 import { Artwork } from '@/components/media/artwork';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { ItemCopy, ItemDetails } from '@/types/item';
+import type { HeroText, ItemCopy, ItemDetails } from '@/types/item';
 
 type Props = {
     item: ItemDetails;
@@ -75,14 +76,16 @@ export function ItemHero({ item, availableOn }: Props) {
                         </p>
                     )}
                     {item.meta.length > 0 && (
-                        <p className="mt-2 text-foreground/90">
-                            {item.meta.join(' · ')}
-                        </p>
+                        <HeroLine
+                            parts={item.meta}
+                            className="mt-2 text-foreground/90"
+                        />
                     )}
                     {item.meta2.length > 0 && (
-                        <p className="mt-0.5 text-muted-foreground">
-                            {item.meta2.join(' · ')}
-                        </p>
+                        <HeroLine
+                            parts={item.meta2}
+                            className="mt-0.5 text-muted-foreground"
+                        />
                     )}
 
                     <HighlightPills items={item.highlights} className="mt-3" />
@@ -122,6 +125,35 @@ export function ItemHero({ item, availableOn }: Props) {
                 </div>
             </div>
         </div>
+    );
+}
+
+/**
+ * A hero line: its parts joined with " · ", the segments of one part (genres) with ", "; segments with an
+ * `href` are quiet links.
+ */
+function HeroLine({
+    parts,
+    className,
+}: {
+    parts: HeroText[][];
+    className: string;
+}) {
+    return (
+        <p className={className}>
+            {parts.map((part, partIndex) => (
+                // Parts have no ID; their position within the line is stable.
+                <Fragment key={`${partIndex}:${part[0]?.label}`}>
+                    {partIndex > 0 && ' · '}
+                    {part.map((segment, segmentIndex) => (
+                        <Fragment key={`${segmentIndex}:${segment.label}`}>
+                            {segmentIndex > 0 && ', '}
+                            <HeroTextLabel text={segment} />
+                        </Fragment>
+                    ))}
+                </Fragment>
+            ))}
+        </p>
     );
 }
 

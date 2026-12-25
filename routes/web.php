@@ -3,6 +3,7 @@
 use App\Http\Controllers\ArtworkController;
 use App\Http\Controllers\Catalog\ItemController;
 use App\Http\Controllers\Catalog\LibraryController;
+use App\Http\Controllers\Catalog\PeopleController;
 use App\Http\Controllers\Catalog\SavedViewController;
 use App\Http\Controllers\Catalog\SearchController;
 use App\Http\Controllers\HomeController;
@@ -19,6 +20,7 @@ Route::middleware('browse')->group(function () use ($tabs) {
     Route::get('items/{mediaItem}', [ItemController::class, 'show'])->whereNumber('mediaItem')->name('items.show');
     Route::get('search', [SearchController::class, 'index'])->name('search');
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest');
+    Route::get('people/suggest', [PeopleController::class, 'suggest'])->name('people.suggest');
 });
 
 Route::middleware('auth')->group(function () use ($tabs) {

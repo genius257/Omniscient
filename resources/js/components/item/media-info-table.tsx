@@ -1,6 +1,7 @@
+import { FilePath } from '@/components/item/file-path';
 import { FlagPills } from '@/components/item/pills';
 import { cn } from '@/lib/utils';
-import type { ItemVersion, StreamRow } from '@/types/item';
+import type { ItemFile, ItemVersion, StreamRow } from '@/types/item';
 
 type Props = {
     versions: ItemVersion[];
@@ -10,94 +11,69 @@ type Props = {
 const cell = 'px-2.5 py-1.5 align-top whitespace-nowrap';
 
 /**
- * Every version's streams in one table (user-approved): the version cell spans its streams, then stream,
- * codec, details with the flags as pills, and language. The table scrolls sideways in its own box. Admins
- * also get each version's file paths under it.
+ * Every version's streams in one table (user-approved): the version cell spans its rows, then stream, codec,
+ * details with the flags as pills, and language. The table scrolls sideways in its own box. For admins each
+ * version's rows start with its files as shaded rows (path and size) spanning the stream columns.
  */
 export function MediaInfoTable({ versions, canSeeFiles }: Props) {
-    const files = canSeeFiles
-        ? versions.flatMap((version) =>
-              (version.files ?? []).map((file) => ({
-                  ...file,
-                  versionNumber: version.number,
-              })),
-          )
-        : [];
-
     return (
-        <div className="min-w-0">
-            <div className="min-w-0 overflow-x-auto rounded-lg border bg-card">
-                <table className="w-full text-sm">
-                    <thead className="border-b text-left text-muted-foreground">
-                        <tr>
-                            <th scope="col" className={cn(cell, 'font-medium')}>
-                                Version
-                            </th>
-                            <th scope="col" className={cn(cell, 'font-medium')}>
-                                Stream
-                            </th>
-                            <th scope="col" className={cn(cell, 'font-medium')}>
-                                Codec
-                            </th>
-                            <th scope="col" className={cn(cell, 'font-medium')}>
-                                Details
-                            </th>
-                            <th scope="col" className={cn(cell, 'font-medium')}>
-                                Language
-                            </th>
-                        </tr>
-                    </thead>
-                    {versions.map((version, versionIndex) => (
-                        <VersionRows
-                            key={version.id}
-                            version={version}
-                            isLast={versionIndex === versions.length - 1}
-                        />
-                    ))}
-                </table>
-            </div>
-
-            {files.length > 0 && (
-                <ul className="mt-2.5 flex flex-col gap-1 text-sm">
-                    {files.map((file) => (
-                        <li key={`${file.versionNumber}:${file.path}`}>
-                            <span className="text-muted-foreground">
-                                Version {file.versionNumber}
-                            </span>{' '}
-                            <span className="font-mono text-xs break-all">
-                                {file.path}
-                            </span>
-                            {file.size !== null && (
-                                <>
-                                    {' '}
-                                    <span className="whitespace-nowrap text-muted-foreground">
-                                        {file.size}
-                                    </span>
-                                </>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+        <div className="min-w-0 overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full text-sm">
+                <thead className="border-b text-left text-muted-foreground">
+                    <tr>
+                        <th scope="col" className={cn(cell, 'font-medium')}>
+                            Version
+                        </th>
+                        <th scope="col" className={cn(cell, 'font-medium')}>
+                            Stream
+                        </th>
+                        <th scope="col" className={cn(cell, 'font-medium')}>
+                            Codec
+                        </th>
+                        <th scope="col" className={cn(cell, 'font-medium')}>
+                            Details
+                        </th>
+                        <th scope="col" className={cn(cell, 'font-medium')}>
+                            Language
+                        </th>
+                    </tr>
+                </thead>
+                {versions.map((version, versionIndex) => (
+                    <VersionRows
+                        key={version.id}
+                        version={version}
+                        files={canSeeFiles ? (version.files ?? []) : []}
+                        isLast={versionIndex === versions.length - 1}
+                    />
+                ))}
+            </table>
         </div>
     );
 }
 
 /**
- * One version's rows as their own row group; the version cell spans them all. A line under each version's last
- * row separates it from the next.
+ * One version's rows as their own row group: its files first, then its streams ("No stream details" when it
+ * has neither); the version cell spans them all. A line under each version's last row separates it from the
+ * next.
  */
 function VersionRows({
     version,
+    files,
     isLast,
 }: {
     version: ItemVersion;
+    files: ItemFile[];
     isLast: boolean;
 }) {
+    const rowCount = files.length + version.streams.length;
+    const rowBorder = (index: number) =>
+        index === Math.max(rowCount, 1) - 1
+            ? !isLast && 'border-b'
+            : 'border-b border-border/50';
     const versionCell = (
         <th
             scope="rowgroup"
-            rowSpan={Math.max(version.streams.length, 1)}
+            rowSpan={Math.max(rowCount, 1)}
             className={cn(cell, 'text-left font-normal', !isLast && 'border-b')}
         >
             <div>{version.number}</div>
@@ -105,7 +81,7 @@ function VersionRows({
         </th>
     );
 
-    if (version.streams.length === 0) {
+    if (rowCount === 0) {
         return (
             <tbody>
                 <tr>
@@ -115,7 +91,7 @@ function VersionRows({
                         className={cn(
                             cell,
                             'text-muted-foreground',
-                            !isLast && 'border-b',
+                            rowBorder(0),
                         )}
                     >
                         No stream details
@@ -127,18 +103,42 @@ function VersionRows({
 
     return (
         <tbody>
-            {version.streams.map((stream, index) => {
-                const isLastRow = index === version.streams.length - 1;
-                const rowCell = cn(
-                    cell,
-                    isLastRow
-                        ? !isLast && 'border-b'
-                        : 'border-b border-border/50',
-                );
+            {files.map((file, index) => (
+                <tr key={`file:${file.path}`}>
+                    {index === 0 && versionCell}
+                    <td
+                        colSpan={4}
+                        className={cn(
+                            'bg-muted/40 px-2.5 py-2',
+                            rowBorder(index),
+                        )}
+                    >
+                        <div className="flex items-baseline gap-3.5">
+                            <span className="text-xs whitespace-nowrap text-muted-foreground">
+                                {files.length > 1
+                                    ? `Part ${index + 1}`
+                                    : 'File'}
+                            </span>
+                            <FilePath
+                                path={file.path}
+                                className="min-w-0 flex-1"
+                            />
+                            {file.size !== null && (
+                                <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+                                    {file.size}
+                                </span>
+                            )}
+                        </div>
+                    </td>
+                </tr>
+            ))}
+            {version.streams.map((stream, streamIndex) => {
+                const index = files.length + streamIndex;
+                const rowCell = cn(cell, rowBorder(index));
 
                 return (
                     // Streams have no ID; their position within the version is stable.
-                    <tr key={`${index}:${stream.kind}:${stream.codec}`}>
+                    <tr key={`${streamIndex}:${stream.kind}:${stream.codec}`}>
                         {index === 0 && versionCell}
                         <td className={rowCell}>{stream.label}</td>
                         <td className={rowCell}>{stream.codec}</td>

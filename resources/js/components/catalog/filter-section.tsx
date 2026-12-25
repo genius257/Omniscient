@@ -11,6 +11,8 @@ import {
     RangeFilter,
     ToggleFilter,
 } from '@/components/catalog/filter-controls';
+import { PeopleFilter } from '@/components/catalog/people-filter';
+import type { PeopleSearchScope } from '@/components/catalog/people-filter';
 import {
     Collapsible,
     CollapsibleContent,
@@ -43,9 +45,11 @@ function toggleFacet(facet: Facet): ToggleFacet | undefined {
 function FilterControl({
     filter,
     facets,
+    peopleScope,
 }: {
     filter: FilterDefinition;
     facets: FacetValues | undefined;
+    peopleScope: PeopleSearchScope;
 }) {
     const facet = facets?.[filter.key];
 
@@ -60,6 +64,8 @@ function FilterControl({
             return <DateRangeFilter filter={filter} />;
         case 'toggle':
             return <ToggleFilter filter={filter} facet={toggleFacet(facet)} />;
+        case 'people':
+            return <PeopleFilter filter={filter} scope={peopleScope} />;
     }
 }
 
@@ -87,6 +93,8 @@ type Props = {
     facetsFailed: boolean;
     /** Open sections are remembered per library type. */
     libraryType: string | null;
+    /** Where person filters search for people. */
+    peopleScope: PeopleSearchScope;
 };
 
 /**
@@ -101,19 +109,27 @@ export function FilterSection({
     facetsStale,
     facetsFailed,
     libraryType,
+    peopleScope,
 }: Props) {
     const count = selectedCount(filter);
     const [isOpen, setOpen] = useState(
         () => count > 0 || readOpenSections(libraryType)[filter.key] === true,
     );
-    const needsFacets = filter.kind !== 'date-range';
+    const needsFacets =
+        filter.kind !== 'date-range' && filter.kind !== 'people';
 
     const changeOpen = (open: boolean) => {
         setOpen(open);
         rememberOpenSection(libraryType, filter.key, open);
     };
 
-    let content = <FilterControl filter={filter} facets={facets} />;
+    let content = (
+        <FilterControl
+            filter={filter}
+            facets={facets}
+            peopleScope={peopleScope}
+        />
+    );
 
     if (needsFacets && facets === undefined) {
         content = facetsFailed ? (

@@ -4,6 +4,7 @@ use App\Enums\LibraryType;
 use App\Enums\MediaItemType;
 use App\Models\Library;
 use App\Models\MediaItem;
+use App\Models\MediaItemPerson;
 use App\Models\MediaItemTag;
 use App\Models\MediaPart;
 use App\Models\MediaServer;
@@ -46,6 +47,22 @@ function catalogFilterItem(Library $library, MediaItemType $type, string $title,
 
         foreach ($version[2] ?? [] as $stream) {
             MediaStream::query()->create(['media_version_id' => $created->id, ...$stream]);
+        }
+    }
+
+    return $item;
+}
+
+/**
+ * Add cast and crew to an item.
+ *
+ * @param  array<string, list<string>>  $people  kind => names in credit order
+ */
+function catalogFilterPeople(MediaItem $item, array $people): MediaItem
+{
+    foreach ($people as $kind => $names) {
+        foreach ($names as $position => $name) {
+            MediaItemPerson::query()->create(['media_item_id' => $item->id, 'kind' => $kind, 'name' => $name, 'position' => $position]);
         }
     }
 
@@ -253,4 +270,118 @@ test('counts lossless tracks under the other filters', function () {
                 ['value' => 'Birch Band', 'label' => 'Birch Band', 'count' => 1],
                 ['value' => 'Cobalt', 'label' => 'Cobalt', 'count' => 1],
             ])));
+});
+
+test('filters by people, each picked person narrowing the results', function (string $query, array $titles) {
+    $library = Library::factory()->for($this->server)->create();
+    catalogFilterPeople(catalogFilterItem($library, MediaItemType::Movie, 'Amber Harbor'), ['actor' => ['Soren Ashcombe', 'Fenna Holloway'], 'director' => ['Ezra Starling']]);
+    catalogFilterPeople(catalogFilterItem($library, MediaItemType::Movie, 'Birch Valley'), ['actor' => ['Soren Ashcombe'], 'writer' => ['Fenna Holloway']]);
+    catalogFilterPeople(catalogFilterItem($library, MediaItemType::Movie, 'Cedar Lane'), ['actor' => ['Fenna Holloway'], 'director' => ['Ezra Starling']]);
+    $elsewhere = Library::factory()->for($this->server)->create();
+    catalogFilterPeople(catalogFilterItem($elsewhere, MediaItemType::Movie, 'Other Harbor'), ['actor' => ['Soren Ashcombe', 'Fenna Holloway']]);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?'.$query);
+
+    expect(catalogFilterTitles($response))->toBe($titles);
+})->with([
+    'one actor' => ['actor[]=Soren%20Ashcombe', ['Amber Harbor', 'Birch Valley']],
+    'two actors means both' => ['actor[]=Soren%20Ashcombe&actor[]=Fenna%20Holloway', ['Amber Harbor']],
+    'actor and director' => ['actor[]=Fenna%20Holloway&director[]=Ezra%20Starling', ['Amber Harbor', 'Cedar Lane']],
+    'only the picked kind' => ['writer[]=Fenna%20Holloway', ['Birch Valley']],
+    'unknown person' => ['actor[]=Nobody%20Known', []],
+]);
+
+test('filters episodes by their own people and shows by their cast only', function (string $tab, string $query, array $titles, int $activeFilters) {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
+    catalogFilterPeople(catalogFilterItem($library, MediaItemType::Show, 'Quiet Harbor', ['rating_key' => '100']), ['actor' => ['Soren Ashcombe'], 'director' => ['Ezra Starling']]);
+    catalogFilterPeople(catalogFilterItem($library, MediaItemType::Episode, 'Pilot', ['grandparent_rating_key' => '100']), ['director' => ['Ezra Starling'], 'writer' => ['Fenna Holloway']]);
+    catalogFilterPeople(catalogFilterItem($library, MediaItemType::Episode, 'Second', ['grandparent_rating_key' => '100']), ['director' => ['Liesl Carraway'], 'writer' => ['Fenna Holloway', 'Ezra Starling']]);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', [$library, $tab]).'?'.$query);
+
+    expect(catalogFilterTitles($response))->toBe($titles)
+        ->and($response->inertiaProps('activeFilterCount'))->toBe($activeFilters);
+})->with([
+    'episode director' => ['episodes', 'director[]=Ezra%20Starling', ['Pilot'], 1],
+    'episode writer' => ['episodes', 'writer[]=Fenna%20Holloway', ['Pilot', 'Second'], 1],
+    'episodes do not inherit the show cast' => ['episodes', 'actor[]=Soren%20Ashcombe', [], 1],
+    'show actor' => ['shows', 'actor[]=Soren%20Ashcombe', ['Quiet Harbor'], 1],
+    'shows have no director filter' => ['shows', 'director[]=Nobody%20Known', ['Quiet Harbor'], 0],
+]);
+
+test('lists each tab\'s filters in panel order', function (LibraryType $libraryType, string $tab, array $labels, array $people) {
+    $library = Library::factory()->for($this->server)->ofType($libraryType)->create();
+
+    $filters = $this->actingAs($this->viewer)->get(route('libraries.show', [$library, $tab]))->inertiaProps('filters');
+
+    expect(array_column($filters, 'label', 'key'))->toBe($labels)
+        ->and(array_values(array_filter($filters, fn (array $filter): bool => $filter['kind'] === 'people')))->toBe(array_map(
+            fn (string $key): array => ['key' => $key, 'label' => $labels[$key], 'kind' => 'people', 'selected' => []],
+            $people,
+        ));
+})->with([
+    'movies' => [LibraryType::Movie, 'movies', [
+        'year' => 'Year', 'genre' => 'Genre', 'actor' => 'Actor', 'director' => 'Director', 'writer' => 'Writer', 'added' => 'Added',
+        'content_rating' => 'Content rating', 'studio' => 'Studio', 'resolution' => 'Resolution', 'hdr' => 'HDR', 'video_codec' => 'Video codec',
+        'audio_codec' => 'Audio codec', 'channels' => 'Channels', 'audio_language' => 'Audio language', 'subtitle_language' => 'Subtitle language',
+        'subtitle_source' => 'Subtitle source', 'size' => 'File size', 'bitrate' => 'Bitrate', 'container' => 'Container',
+    ], ['actor', 'director', 'writer']],
+    'episodes' => [LibraryType::Show, 'episodes', [
+        'year' => 'Year', 'genre' => 'Genre', 'actor' => 'Actor', 'director' => 'Director', 'writer' => 'Writer', 'added' => 'Added',
+        'content_rating' => 'Content rating', 'resolution' => 'Resolution', 'hdr' => 'HDR', 'video_codec' => 'Video codec',
+        'audio_codec' => 'Audio codec', 'channels' => 'Channels', 'audio_language' => 'Audio language', 'subtitle_language' => 'Subtitle language',
+        'subtitle_source' => 'Subtitle source', 'size' => 'File size', 'bitrate' => 'Bitrate', 'container' => 'Container',
+    ], ['actor', 'director', 'writer']],
+    'shows' => [LibraryType::Show, 'shows', [
+        'year' => 'Year', 'genre' => 'Genre', 'actor' => 'Actor', 'added' => 'Added', 'content_rating' => 'Content rating', 'studio' => 'Studio',
+    ], ['actor']],
+    'albums' => [LibraryType::Music, 'albums', [
+        'artist' => 'Artist', 'year' => 'Year', 'genre' => 'Genre', 'studio' => 'Record label', 'added' => 'Added',
+    ], []],
+]);
+
+test('counts each person filter as one active filter and keeps the picks in the canonical query', function () {
+    $library = Library::factory()->for($this->server)->create();
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?studio[]=Northwind%20Films&director[]=Ezra%20Starling&actor[]=Soren%20Ashcombe&actor[]=Fenna%20Holloway&actor[]=Fenna%20Holloway&actor[]=');
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('activeFilterCount', 3)
+        ->where('query', 'actor[]=Fenna%20Holloway&actor[]=Soren%20Ashcombe&director[]=Ezra%20Starling&studio[]=Northwind%20Films')
+        ->where('filters.2', ['key' => 'actor', 'label' => 'Actor', 'kind' => 'people', 'selected' => ['Fenna Holloway', 'Soren Ashcombe']])
+        ->where('filters.3.selected', ['Ezra Starling'])
+        ->where('filters.7', ['key' => 'studio', 'label' => 'Studio', 'kind' => 'options', 'selected' => ['Northwind Films'], 'searchable' => true]));
+});
+
+test('filters by studio and record label with counts, and gives person filters no facet', function () {
+    $movies = Library::factory()->for($this->server)->create();
+    catalogFilterPeople(catalogFilterItem($movies, MediaItemType::Movie, 'Amber Harbor', ['studio' => 'Northwind Films']), ['actor' => ['Soren Ashcombe']]);
+    catalogFilterPeople(catalogFilterItem($movies, MediaItemType::Movie, 'Birch Valley', ['studio' => 'Northwind Films']), ['actor' => ['Soren Ashcombe']]);
+    catalogFilterItem($movies, MediaItemType::Movie, 'Cedar Lane', ['studio' => 'Glasshouse Media']);
+    catalogFilterItem($movies, MediaItemType::Movie, 'Dune Road', ['studio' => null]);
+    $music = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    catalogFilterItem($music, MediaItemType::Album, 'Blue Hour', ['studio' => 'Moss Records']);
+    catalogFilterItem($music, MediaItemType::Album, 'Green Days', ['studio' => 'Glimmer Audio']);
+
+    $byStudio = $this->actingAs($this->viewer)->get(route('libraries.show', $movies).'?studio[]=Glasshouse%20Media');
+    $byActor = $this->actingAs($this->viewer)->get(route('libraries.show', $movies).'?actor[]=Soren%20Ashcombe');
+    $byLabel = $this->actingAs($this->viewer)->get(route('libraries.show', [$music, 'albums']).'?studio[]=Moss%20Records');
+
+    expect(catalogFilterTitles($byStudio))->toBe(['Cedar Lane'])
+        ->and(catalogFilterTitles($byLabel))->toBe(['Blue Hour']);
+    $byStudio->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+        ->where('facets.studio.options', [
+            ['value' => 'Northwind Films', 'label' => 'Northwind Films', 'count' => 2],
+            ['value' => 'Glasshouse Media', 'label' => 'Glasshouse Media', 'count' => 1],
+        ])));
+    $byActor->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+        ->where('facets.studio.options', [['value' => 'Northwind Films', 'label' => 'Northwind Films', 'count' => 2]])
+        ->missing('facets.actor')
+        ->missing('facets.director')
+        ->missing('facets.writer')));
+    $byLabel->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+        ->where('facets.studio.options', [
+            ['value' => 'Glimmer Audio', 'label' => 'Glimmer Audio', 'count' => 1],
+            ['value' => 'Moss Records', 'label' => 'Moss Records', 'count' => 1],
+        ])));
 });
