@@ -29,10 +29,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The home page lists the libraries you can see with their item counts, shows the progress of a running sync, and says when a server is linked but nothing has been synced yet.
 - `omniscient:sync` command to start a sync from the command line.
 - Posters and backgrounds are served and cached by Omniscient, so server addresses and tokens never reach the browser.
+- Library pages for every library you can see, listed in the sidebar: a poster grid or a sortable table, tabs such as Shows and Episodes or Artists, Albums and Tracks, an A–Z strip to jump to a letter, and more results loading as you scroll.
+- Library filters with a count next to each choice: year, genre, date added, content rating, resolution, HDR, video and audio codec, audio channels, audio and subtitle language, subtitle source, file size, bitrate and container, plus artist, format and lossless for music.
+- Saved views: signed-in users can save a library's filters and sort under a name, switch between them, and rename or delete them.
+- Item pages for movies, shows, seasons, episodes, artists, albums and tracks, with details, media info for every version and its streams, cast and crew, seasons, episodes or tracks, links to TMDB, TVDB, IMDb and MusicBrainz, and the other libraries and servers that hold the same item. File paths are shown to admins only.
+- Search across the libraries you can see, from the search field in the header or with Ctrl+K (⌘K on a Mac): quick results while you type, and a full results page with library and server filters.
+- `omniscient:demo-catalog` command that fills a database with a fictional catalog, to try Omniscient without a Plex server.
 
 ### Changed
 
 - Self-service password reset is only offered when a mail server is configured; otherwise an admin resets passwords.
 - Dark appearance by default.
+- Home page library cards link to their library and show when it was last synced; libraries that share a name show their server's name.
+- Library sync now also stores cast and crew and more stream details (titles, languages, bitrates, frame rates, and forced and hearing-impaired subtitles). The first sync after updating reads every item's details again, so it takes longer than usual.
 
 [Unreleased]: https://github.com/genius257/Omniscient/commits/main

@@ -77,6 +77,16 @@
                     {
                         "id": "tmdb://91101"
                     }
+                ],
+                "Director": [
+                    {
+                        "tag": "Dana Fictional"
+                    }
+                ],
+                "Role": [
+                    {
+                        "tag": "Ada Placeholder"
+                    }
                 ]
             },
             {

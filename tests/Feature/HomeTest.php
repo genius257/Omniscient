@@ -44,7 +44,7 @@ test('tells the viewer that no server is linked yet', function () {
 
 test('lists the synced libraries the viewer may see, with what they hold and the sync filling them', function () {
     $server = MediaServer::factory()->create();
-    $movies = Library::factory()->for($server)->create(['title' => 'Movies', 'item_counts' => ['movie' => 3551]]);
+    $movies = Library::factory()->for($server)->create(['title' => 'Movies', 'item_counts' => ['movie' => 3551], 'last_synced_at' => '2026-12-24 18:30:00']);
     SyncRun::factory()->for($movies)->create();
     $music = Library::factory()->for($server)->ofType(LibraryType::Music)->create(['title' => 'Music', 'minimum_role' => MinimumRole::User]);
     SyncRun::factory()->for($music)->running()->create(['cursor' => ['type' => 'track', 'offset' => 1200, 'step' => 3], 'progress_current' => 1200, 'progress_total' => 34000]);
@@ -59,12 +59,18 @@ test('lists the synced libraries the viewer may see, with what they hold and the
             [
                 'id' => $movies->id,
                 'title' => 'Movies',
+                'type' => 'movie',
+                'href' => "/libraries/{$movies->id}",
+                'lastSyncedAt' => '2026-12-24T18:30:00+00:00',
                 'counts' => [['label' => 'Movies', 'value' => 3551]],
                 'activeRun' => null,
             ],
             [
                 'id' => $music->id,
                 'title' => 'Music',
+                'type' => 'music',
+                'href' => "/libraries/{$music->id}",
+                'lastSyncedAt' => null,
                 'counts' => null,
                 'activeRun' => ['status' => 'running', 'phaseLabel' => 'Listing tracks', 'progressCurrent' => 1200, 'progressTotal' => 34000],
             ],
@@ -80,4 +86,19 @@ test('shows guests only the libraries open to guests', function () {
     $response = $this->get(route('home'));
 
     $response->assertInertia(fn (Assert $page) => $page->where('libraries.0.title', 'Movies')->count('libraries', 1));
+});
+
+test('names the server of libraries that share a title', function () {
+    $attic = MediaServer::factory()->create(['name' => 'Attic']);
+    $den = MediaServer::factory()->create(['name' => 'Den']);
+    Library::factory()->for($den)->create(['title' => 'Movies']);
+    Library::factory()->for($attic)->create(['title' => 'Movies']);
+    Library::factory()->for($attic)->ofType(LibraryType::Music)->create(['title' => 'Music']);
+
+    $response = $this->actingAs(User::factory()->create())->get(route('home'));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('libraries.0.title', 'Movies (Attic)')
+        ->where('libraries.1.title', 'Movies (Den)')
+        ->where('libraries.2.title', 'Music'));
 });

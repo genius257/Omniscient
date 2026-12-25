@@ -17,6 +17,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $is_default
  * @property bool $is_external sidecar subtitle file
  * @property string|null $display_title
+ * @property string|null $title the stream's own title from the file, e.g. "Commentary" or "SDH"
+ * @property string|null $extended_display_title e.g. "English (Dolby TrueHD Atmos 7.1)" or "4K DoVi/HDR10 (HEVC Main 10)"
+ * @property string|null $language display name, e.g. "English"
+ * @property string|null $profile codec profile, e.g. "main 10" (video) or "ma" (DTS-HD MA)
+ * @property int|null $bitrate kb/s
+ * @property string|null $frame_rate video streams: exact frames per second, e.g. "23.976"
+ * @property bool $is_forced
+ * @property bool $is_hearing_impaired SDH subtitles
  * @property-read MediaVersion $version
  */
 #[Guarded(['id'])]
@@ -32,6 +40,8 @@ class MediaStream extends Model
         return [
             'is_default' => 'boolean',
             'is_external' => 'boolean',
+            'is_forced' => 'boolean',
+            'is_hearing_impaired' => 'boolean',
         ];
     }
 

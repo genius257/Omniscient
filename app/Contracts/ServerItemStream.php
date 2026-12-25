@@ -4,7 +4,9 @@ namespace App\Contracts;
 
 /**
  * A video (1), audio (2) or subtitle (3) stream of a version. External streams are sidecar files, for
- * example an .srt next to the video.
+ * example an .srt next to the video. `title` is the stream's own title from the file (for example
+ * "Commentary" or "SDH"); `language` is the language's display name; `bitrate` is in kb/s; `frameRate` is
+ * the exact frames per second of a video stream.
  */
 final readonly class ServerItemStream
 {
@@ -23,5 +25,13 @@ final readonly class ServerItemStream
         public bool $isDefault = false,
         public bool $isExternal = false,
         public ?string $displayTitle = null,
+        public ?string $title = null,
+        public ?string $extendedDisplayTitle = null,
+        public ?string $language = null,
+        public ?string $profile = null,
+        public ?int $bitrate = null,
+        public bool $isForced = false,
+        public bool $isHearingImpaired = false,
+        public ?float $frameRate = null,
     ) {}
 }

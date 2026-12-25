@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Home: until browsing arrives, what the viewer's libraries hold and whether a sync is filling them.
+ * Home: one card per library the viewer may see, with what it holds and whether a sync is filling it.
  */
 class HomeController extends Controller
 {
@@ -25,24 +25,32 @@ class HomeController extends Controller
 
     /**
      * The libraries with sync on that the viewer may see, by title, with their item counts (none before the
-     * first sync finishes) and the sync filling them now.
+     * first sync finishes), when they were last synced and the sync filling them now. Libraries that share a
+     * title get their server's name, as in the sidebar.
      *
-     * @return list<array{id: int, title: string, counts: list<array{label: string, value: int}>|null, activeRun: array{status: string, phaseLabel: string|null, progressCurrent: int, progressTotal: int|null}|null}>
+     * @return list<array{id: int, title: string, type: string, href: string, lastSyncedAt: string|null, counts: list<array{label: string, value: int}>|null, activeRun: array{status: string, phaseLabel: string|null, progressCurrent: int, progressTotal: int|null}|null}>
      */
     private function libraries(?User $viewer): array
     {
-        return array_values(Library::query()
-            ->with('latestSyncRun')
-            ->where('sync_enabled', true)
-            ->orderBy('title')
+        $libraries = Library::query()
+            ->with(['latestSyncRun', 'mediaServer'])
+            ->visibleTo($viewer)
             ->get()
-            ->filter(fn (Library $library): bool => $library->minimum_role->allows($viewer))
-            ->map(function (Library $library): array {
+            ->sortBy([['title', 'asc'], ['mediaServer.name', 'asc'], ['id', 'asc']])
+            ->values();
+
+        $titles = Library::displayTitles($libraries);
+
+        return array_values($libraries
+            ->map(function (Library $library) use ($titles): array {
                 $run = $library->latestSyncRun;
 
                 return [
                     'id' => $library->id,
-                    'title' => $library->title,
+                    'title' => $titles[$library->id],
+                    'type' => $library->type->value,
+                    'href' => route('libraries.show', ['library' => $library->id], false),
+                    'lastSyncedAt' => $library->last_synced_at?->toIso8601String(),
                     'counts' => $library->item_counts === null ? null : array_map(fn (MediaItemType $type): array => [
                         'label' => $type->pluralLabel(),
                         'value' => $library->item_counts[$type->value] ?? 0,

@@ -7,12 +7,15 @@ use App\Enums\MinimumRole;
 use Carbon\CarbonImmutable;
 use Database\Factories\LibraryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection as SupportCollection;
 
 /**
  * @property int $id
@@ -86,5 +89,42 @@ class Library extends Model
     public function latestSyncRun(): HasOne
     {
         return $this->hasOne(SyncRun::class)->latestOfMany();
+    }
+
+    /**
+     * Display titles keyed by library id: each library's title, with its server's name added when another
+     * library in the list has the same title, such as "Movies (Attic)".
+     *
+     * @param  SupportCollection<int, self>  $libraries  with `mediaServer` loaded
+     * @return array<int, string>
+     */
+    public static function displayTitles(SupportCollection $libraries): array
+    {
+        $titleCounts = $libraries->countBy(fn (self $library): string => $library->title);
+
+        return $libraries->mapWithKeys(fn (self $library): array => [
+            $library->id => $titleCounts[$library->title] > 1 ? "{$library->title} ({$library->mediaServer->name})" : $library->title,
+        ])->all();
+    }
+
+    /**
+     * Whether the viewer may browse this library: sync is on and the viewer meets its minimum role (SPEC Q10).
+     */
+    public function isVisibleTo(?User $viewer): bool
+    {
+        return $this->sync_enabled && $this->minimum_role->allows($viewer);
+    }
+
+    /**
+     * Libraries the viewer may browse; the query form of `isVisibleTo()`.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, ?User $viewer): void
+    {
+        $roles = array_values(array_filter(MinimumRole::cases(), fn (MinimumRole $role): bool => $role->allows($viewer)));
+
+        $query->where('sync_enabled', true)->whereIn('minimum_role', $roles);
     }
 }

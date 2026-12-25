@@ -50,6 +50,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, MediaItemExternalId> $externalIds
  * @property-read Collection<int, MediaItemTag> $tags
  * @property-read Collection<int, MediaVersion> $versions
+ * @property-read Collection<int, MediaItemPerson> $people
  *
  * One indexed item from a server's library. Parents are referenced by the server's rating keys (unique per
  * server, so per library). `merge_key` groups the same title across servers (SPEC Q12).
@@ -105,5 +106,28 @@ class MediaItem extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(MediaVersion::class);
+    }
+
+    /**
+     * Cast and crew, in the server's order within each kind.
+     *
+     * @return HasMany<MediaItemPerson, $this>
+     */
+    public function people(): HasMany
+    {
+        return $this->hasMany(MediaItemPerson::class)->orderBy('position');
+    }
+
+    /**
+     * The URL of the item's poster (`thumb`) or background (`art`) through Omniscient's artwork cache, or null
+     * when the server has none. The width is snapped to the cache's sizes by the artwork route.
+     */
+    public function artworkUrl(string $kind = 'thumb', ?int $width = null): ?string
+    {
+        if (($kind === 'art' ? $this->art : $this->thumb) === null) {
+            return null;
+        }
+
+        return route('artwork', ['mediaItem' => $this->id, 'kind' => $kind, ...$width !== null ? ['width' => $width] : []], false);
     }
 }

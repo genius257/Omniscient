@@ -44,6 +44,19 @@
                     {
                         "tag": "Orchard Collection"
                     }
+                ],
+                "Role": [
+                    {
+                        "id": 90101,
+                        "tag": "Fay Invented",
+                        "role": "Orchard Keeper",
+                        "thumb": "https://images.example.invalid/people/fay-invented.jpg"
+                    },
+                    {
+                        "id": 90102,
+                        "tag": "Gus Pretend",
+                        "role": "Neighbour"
+                    }
                 ]
             },
             {
@@ -128,7 +141,26 @@
                     }
                 ],
                 "grandparentRatingKey": "2101",
-                "grandparentTitle": "Quiet Orchard"
+                "grandparentTitle": "Quiet Orchard",
+                "Role": [
+                    {
+                        "id": 90103,
+                        "tag": "Hal Guest",
+                        "role": "Visitor"
+                    }
+                ],
+                "Director": [
+                    {
+                        "id": 90104,
+                        "tag": "Ivy Director"
+                    }
+                ],
+                "Writer": [
+                    {
+                        "id": 90105,
+                        "tag": "Jon Writer"
+                    }
+                ]
             },
             {
                 "ratingKey": "2122",

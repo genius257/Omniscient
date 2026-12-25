@@ -1,5 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bug, FolderGit2, House, LogIn, ShieldCheck } from 'lucide-react';
+import {
+    Bug,
+    Film,
+    FolderGit2,
+    House,
+    LogIn,
+    Music,
+    ShieldCheck,
+    Tv,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -17,11 +27,18 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { home, login } from '@/routes';
 import { index as adminIndex } from '@/routes/admin';
 import { index as adminServers } from '@/routes/admin/servers';
-import type { NavItem } from '@/types';
+import { show as libraryShow } from '@/routes/libraries';
+import type { LibraryType, NavItem } from '@/types';
+
+const libraryIcon: Record<LibraryType, LucideIcon> = {
+    movie: Film,
+    show: Tv,
+    music: Music,
+};
 
 export function AppSidebar() {
-    const { auth, app } = usePage().props;
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth, app, navLibraries } = usePage().props;
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     const mainNavItems: NavItem[] = [
         {
@@ -31,14 +48,30 @@ export function AppSidebar() {
         },
     ];
 
-    if (auth.isAdmin) {
-        mainNavItems.push({
-            title: 'Admin',
-            href: adminServers(),
-            icon: ShieldCheck,
-            isActive: isCurrentOrParentUrl(adminIndex()),
-        });
-    }
+    // A library entry stays active on every tab of that library (`/libraries/3`, `/libraries/3/episodes`).
+    const libraryNavItems: NavItem[] = navLibraries.map((library) => {
+        const libraryUrl = libraryShow.url({ library: library.id });
+
+        return {
+            title: library.title,
+            href: library.href,
+            icon: libraryIcon[library.type],
+            isActive:
+                isCurrentUrl(libraryUrl) ||
+                isCurrentOrParentUrl(`${libraryUrl}/`),
+        };
+    });
+
+    const manageNavItems: NavItem[] = auth.isAdmin
+        ? [
+              {
+                  title: 'Admin',
+                  href: adminServers(),
+                  icon: ShieldCheck,
+                  isActive: isCurrentOrParentUrl(adminIndex()),
+              },
+          ]
+        : [];
 
     const footerNavItems: NavItem[] = [
         {
@@ -69,6 +102,12 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {libraryNavItems.length > 0 && (
+                    <NavMain label="Libraries" items={libraryNavItems} />
+                )}
+                {manageNavItems.length > 0 && (
+                    <NavMain label="Manage" items={manageNavItems} />
+                )}
             </SidebarContent>
 
             <SidebarFooter>

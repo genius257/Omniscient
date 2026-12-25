@@ -64,6 +64,40 @@ enum MediaItemType: string
     }
 
     /**
+     * The URL slug of this type's library tab, e.g. "episodes" in `/libraries/3/episodes`.
+     */
+    public function tabSlug(): string
+    {
+        return strtolower($this->pluralLabel());
+    }
+
+    public static function fromTabSlug(string $slug): ?self
+    {
+        foreach (self::cases() as $type) {
+            if ($type->tabSlug() === $slug) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The tabs a library page shows, in order; the first is the default (SPEC Q33 decisions: TV [Shows]
+     * [Episodes], Music [Artists] [Albums] [Tracks]). Seasons are reached through their show.
+     *
+     * @return list<self>
+     */
+    public static function tabsFor(LibraryType $type): array
+    {
+        return match ($type) {
+            LibraryType::Movie => [self::Movie],
+            LibraryType::Show => [self::Show, self::Episode],
+            LibraryType::Music => [self::Artist, self::Album, self::Track],
+        };
+    }
+
+    /**
      * The item types a library of the given type holds, parents before children (the order a sync lists them in).
      *
      * @return list<self>

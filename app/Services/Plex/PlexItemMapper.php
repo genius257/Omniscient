@@ -5,6 +5,7 @@ namespace App\Services\Plex;
 use App\Contracts\ServerItem;
 use App\Contracts\ServerItemPage;
 use App\Contracts\ServerItemPart;
+use App\Contracts\ServerItemPerson;
 use App\Contracts\ServerItemStream;
 use App\Contracts\ServerItemVersion;
 use App\Enums\MediaItemType;
@@ -33,6 +34,15 @@ final class PlexItemMapper
         'com.plexapp.agents.imdb' => 'imdb',
         'com.plexapp.agents.themoviedb' => 'tmdb',
         'com.plexapp.agents.thetvdb' => 'tvdb',
+    ];
+
+    /**
+     * Cast and crew tags of an item's details, by the kind of person they list.
+     */
+    private const array PEOPLE = [
+        'Role' => ServerItemPerson::ACTOR,
+        'Director' => ServerItemPerson::DIRECTOR,
+        'Writer' => ServerItemPerson::WRITER,
     ];
 
     /**
@@ -114,6 +124,7 @@ final class PlexItemMapper
                 ? array_map(self::version(...), PlexValues::list($metadata, 'Media'))
                 : null,
             libraryKey: self::string($metadata, 'librarySectionID'),
+            people: self::people($metadata),
         );
     }
 
@@ -248,7 +259,45 @@ final class PlexItemMapper
             isDefault: PlexValues::bool($stream['default'] ?? null),
             isExternal: self::string($stream, 'key') !== null && PlexValues::int($stream['index'] ?? null) === null,
             displayTitle: self::string($stream, 'displayTitle') ?? self::string($stream, 'extendedDisplayTitle'),
+            title: self::trimmed($stream, 'title'),
+            extendedDisplayTitle: self::string($stream, 'extendedDisplayTitle'),
+            language: self::trimmed($stream, 'language'),
+            profile: self::string($stream, 'profile'),
+            bitrate: PlexValues::int($stream['bitrate'] ?? null),
+            isForced: PlexValues::bool($stream['forced'] ?? null),
+            isHearingImpaired: PlexValues::bool($stream['hearingImpaired'] ?? null),
+            frameRate: $type === ServerItemStream::VIDEO && is_numeric($stream['frameRate'] ?? null) ? (float) $stream['frameRate'] : null,
         );
+    }
+
+    /**
+     * Cast and crew from Role[] (actors, with the character in `role`), Director[] and Writer[], each in the
+     * server's order. Entries without a name and repeats of the same person in the same part are skipped.
+     *
+     * @param  array<array-key, mixed>  $metadata
+     * @return list<ServerItemPerson>
+     */
+    private static function people(array $metadata): array
+    {
+        $people = [];
+
+        foreach (self::PEOPLE as $key => $kind) {
+            $seen = [];
+
+            foreach (PlexValues::list($metadata, $key) as $tag) {
+                $name = self::trimmed($tag, 'tag');
+                $role = $kind === ServerItemPerson::ACTOR ? self::trimmed($tag, 'role') : null;
+
+                if ($name === null || isset($seen[$name."\0".$role])) {
+                    continue;
+                }
+
+                $seen[$name."\0".$role] = true;
+                $people[] = new ServerItemPerson($kind, $name, $role, self::string($tag, 'thumb'));
+            }
+        }
+
+        return $people;
     }
 
     /**
@@ -299,6 +348,18 @@ final class PlexItemMapper
         $value = PlexValues::string($values[$key] ?? null);
 
         return $value === null || trim($value) === '' ? null : $value;
+    }
+
+    /**
+     * A string attribute without surrounding white space, or null when nothing is left.
+     *
+     * @param  array<array-key, mixed>  $values
+     */
+    private static function trimmed(array $values, string $key): ?string
+    {
+        $value = trim(PlexValues::string($values[$key] ?? null) ?? '');
+
+        return $value === '' ? null : $value;
     }
 
     private static function timestamp(mixed $value): ?CarbonImmutable

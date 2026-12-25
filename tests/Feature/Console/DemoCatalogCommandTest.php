@@ -1,0 +1,79 @@
+<?php
+
+use App\Enums\LibraryType;
+use App\Enums\MediaItemType;
+use App\Models\Library;
+use App\Models\MediaItem;
+use App\Models\MediaServer;
+use App\Models\MediaStream;
+use App\Models\MediaVersion;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+});
+
+test('fills two demo servers with movies, shows and music', function () {
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 20, '--shows' => 2, '--artists' => 3])
+        ->expectsOutputToContain('Demo catalog ready')
+        ->assertSuccessful();
+
+    $servers = MediaServer::query()->orderBy('name')->get();
+    expect($servers->pluck('name')->all())->toBe(['Attic Server', 'Demo Server'])
+        ->and($servers->pluck('base_url')->unique()->all())->toBe(['http://demo.invalid']);
+
+    $libraries = Library::query()->get();
+    expect($libraries)->toHaveCount(6)
+        ->and($libraries->every(fn (Library $library): bool => $library->sync_enabled && $library->last_synced_at !== null && $library->item_counts !== null))->toBeTrue()
+        ->and($libraries->countBy(fn (Library $library): string => $library->type->value)->all())->toBe(['movie' => 2, 'show' => 2, 'music' => 2]);
+
+    $movies = MediaItem::query()->where('type', MediaItemType::Movie)->get();
+    expect($movies->count())->toBeGreaterThanOrEqual(20)
+        ->and($movies->whereNotNull('thumb'))->toHaveCount(0)
+        ->and(MediaItem::query()->where('type', MediaItemType::Show)->count())->toBe(2)
+        ->and(MediaItem::query()->where('type', MediaItemType::Episode)->count())->toBeGreaterThanOrEqual(6)
+        ->and(MediaItem::query()->where('type', MediaItemType::Artist)->where('title', '!=', 'Various Artists')->count())->toBe(3)
+        ->and(MediaItem::query()->where('type', MediaItemType::Track)->count())->toBeGreaterThanOrEqual(8)
+        ->and(MediaVersion::query()->count())->toBeGreaterThan(0)
+        ->and(MediaStream::query()->where('stream_type', 3)->count())->toBeGreaterThan(0);
+
+    $musicLibrary = $libraries->firstWhere('type', LibraryType::Music);
+    expect($musicLibrary->item_counts['track'])->toBe(MediaItem::query()->where('library_id', $musicLibrary->id)->where('type', MediaItemType::Track)->count());
+});
+
+test('refuses to add a second demo catalog unless asked to replace it', function () {
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 5, '--shows' => 1, '--artists' => 1])->assertSuccessful();
+    $realServer = MediaServer::factory()->create();
+
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 5, '--shows' => 1, '--artists' => 1])
+        ->expectsOutputToContain('A demo catalog exists already. Use --fresh to replace it.')
+        ->assertFailed();
+    $items = MediaItem::query()->count();
+
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 5, '--shows' => 1, '--artists' => 1, '--fresh' => true])->assertSuccessful();
+
+    expect(MediaServer::query()->count())->toBe(3)
+        ->and(MediaItem::query()->count())->toBe($items)
+        ->and($realServer->exists())->toBeTrue();
+});
+
+test('refuses to run in production unless forced', function () {
+    $this->app['env'] = 'production';
+
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 1, '--shows' => 0, '--artists' => 0])
+        ->expectsOutputToContain('The demo catalog is for local development. Use --force to add it anyway.')
+        ->assertFailed();
+    expect(MediaServer::query()->count())->toBe(0);
+
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 1, '--shows' => 0, '--artists' => 0, '--force' => true])->assertSuccessful();
+    expect(MediaServer::query()->count())->toBe(2);
+});
+
+test('refuses sizes that are not whole numbers', function () {
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 'many'])
+        ->expectsOutputToContain('--movies must be a whole number.')
+        ->assertFailed();
+});

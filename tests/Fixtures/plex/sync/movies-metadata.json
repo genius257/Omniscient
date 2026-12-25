@@ -64,7 +64,9 @@
                                         "height": 2160,
                                         "width": 3840,
                                         "displayTitle": "4K DoVi/HDR10 (HEVC Main 10)",
-                                        "extendedDisplayTitle": "4K DoVi/HDR10 (HEVC Main 10)"
+                                        "extendedDisplayTitle": "4K DoVi/HDR10 (HEVC Main 10)",
+                                        "profile": "main 10",
+                                        "frameRate": 23.976
                                     },
                                     {
                                         "id": 5002,
@@ -77,7 +79,9 @@
                                         "language": "English",
                                         "languageCode": "eng",
                                         "languageTag": "en",
-                                        "displayTitle": "English (EAC3 5.1)"
+                                        "displayTitle": "English (EAC3 5.1)",
+                                        "bitrate": 640,
+                                        "extendedDisplayTitle": "English (EAC3 5.1)"
                                     },
                                     {
                                         "id": 5003,
@@ -89,7 +93,23 @@
                                         "language": "Dansk",
                                         "languageCode": "dan",
                                         "languageTag": "da",
-                                        "displayTitle": "Dansk (AC3 Stereo)"
+                                        "displayTitle": "Dansk (AC3 Stereo)",
+                                        "bitrate": "192"
+                                    },
+                                    {
+                                        "id": 5006,
+                                        "streamType": 2,
+                                        "codec": "aac",
+                                        "index": 4,
+                                        "channels": 2,
+                                        "bitrate": 128,
+                                        "profile": "lc",
+                                        "title": "Director's Commentary",
+                                        "language": "English",
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English (AAC Stereo)",
+                                        "extendedDisplayTitle": "Director's Commentary (English AAC Stereo)"
                                     },
                                     {
                                         "id": 5004,
@@ -99,7 +119,23 @@
                                         "language": "English",
                                         "languageCode": "eng",
                                         "languageTag": "en",
-                                        "displayTitle": "English (PGS)"
+                                        "displayTitle": "English (PGS)",
+                                        "forced": 1,
+                                        "title": "Forced",
+                                        "extendedDisplayTitle": "English Forced (PGS)"
+                                    },
+                                    {
+                                        "id": 5007,
+                                        "streamType": 3,
+                                        "codec": "srt",
+                                        "index": 5,
+                                        "hearingImpaired": "1",
+                                        "title": "SDH",
+                                        "language": "English",
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English SDH (SRT)",
+                                        "extendedDisplayTitle": "English (SDH SRT)"
                                     },
                                     {
                                         "id": 5005,
@@ -141,6 +177,39 @@
                     },
                     {
                         "id": "tvdb://81101"
+                    }
+                ],
+                "Role": [
+                    {
+                        "id": 90001,
+                        "tag": "Ada Placeholder",
+                        "role": "The Courier",
+                        "thumb": "https://images.example.invalid/people/ada-placeholder.jpg"
+                    },
+                    {
+                        "id": 90002,
+                        "tag": "Ben Example",
+                        "role": "Dispatcher"
+                    },
+                    {
+                        "id": 90003,
+                        "tag": "Cora Sample"
+                    }
+                ],
+                "Director": [
+                    {
+                        "id": 90004,
+                        "tag": "Dana Fictional"
+                    }
+                ],
+                "Writer": [
+                    {
+                        "id": 90005,
+                        "tag": "Eli Madeup"
+                    },
+                    {
+                        "id": 90004,
+                        "tag": "Dana Fictional"
                     }
                 ]
             },
@@ -235,7 +304,10 @@
                                         "colorTrc": "smpte2084",
                                         "height": 2160,
                                         "width": 3840,
-                                        "displayTitle": "4K HDR10 (HEVC Main 10)"
+                                        "displayTitle": "4K HDR10 (HEVC Main 10)",
+                                        "profile": "main 10",
+                                        "extendedDisplayTitle": "4K HDR10 (HEVC Main 10)",
+                                        "frameRate": "24.000"
                                     },
                                     {
                                         "id": 5104,
@@ -246,7 +318,10 @@
                                         "channels": 8,
                                         "languageCode": "eng",
                                         "languageTag": "en",
-                                        "displayTitle": "English (TRUEHD 7.1)"
+                                        "displayTitle": "English (TRUEHD 7.1)",
+                                        "extendedDisplayTitle": "English (TrueHD 7.1 Atmos)",
+                                        "bitrate": 4500,
+                                        "language": "English"
                                     }
                                 ]
                             },
@@ -268,7 +343,10 @@
                                         "colorTrc": "smpte2084",
                                         "height": 2160,
                                         "width": 3840,
-                                        "displayTitle": "4K HDR10 (HEVC Main 10)"
+                                        "displayTitle": "4K HDR10 (HEVC Main 10)",
+                                        "profile": "main 10",
+                                        "extendedDisplayTitle": "4K HDR10 (HEVC Main 10)",
+                                        "frameRate": "24.000"
                                     },
                                     {
                                         "id": 5114,
@@ -279,7 +357,10 @@
                                         "channels": 8,
                                         "languageCode": "eng",
                                         "languageTag": "en",
-                                        "displayTitle": "English (TRUEHD 7.1)"
+                                        "displayTitle": "English (TRUEHD 7.1)",
+                                        "extendedDisplayTitle": "English (TrueHD 7.1 Atmos)",
+                                        "bitrate": 4500,
+                                        "language": "English"
                                     },
                                     {
                                         "id": 5105,

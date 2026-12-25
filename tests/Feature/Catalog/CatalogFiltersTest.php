@@ -1,0 +1,256 @@
+<?php
+
+use App\Enums\LibraryType;
+use App\Enums\MediaItemType;
+use App\Models\Library;
+use App\Models\MediaItem;
+use App\Models\MediaItemTag;
+use App\Models\MediaPart;
+use App\Models\MediaServer;
+use App\Models\MediaStream;
+use App\Models\MediaVersion;
+use App\Models\User;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->viewer = User::factory()->create();
+    $this->server = MediaServer::factory()->create();
+});
+
+/**
+ * An item with genres and versions; each version is [attributes, part sizes in bytes, streams].
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  list<string>  $genres
+ * @param  list<array{0: array<string, mixed>, 1?: list<int>, 2?: list<array<string, mixed>>}>  $versions
+ */
+function catalogFilterItem(Library $library, MediaItemType $type, string $title, array $attributes = [], array $genres = [], array $versions = []): MediaItem
+{
+    $item = MediaItem::factory()->for($library)->ofType($type)->create(['title' => $title, 'title_sort' => $title, ...$attributes]);
+
+    foreach ($genres as $genre) {
+        MediaItemTag::query()->create(['media_item_id' => $item->id, 'kind' => 'genre', 'value' => $genre]);
+    }
+
+    foreach ($versions as $version) {
+        $created = MediaVersion::query()->create(['media_item_id' => $item->id, ...$version[0]]);
+
+        foreach ($version[1] ?? [] as $size) {
+            MediaPart::query()->create(['media_version_id' => $created->id, 'media_item_id' => $item->id, 'size' => $size]);
+        }
+
+        foreach ($version[2] ?? [] as $stream) {
+            MediaStream::query()->create(['media_version_id' => $created->id, ...$stream]);
+        }
+    }
+
+    return $item;
+}
+
+function catalogFilterGigabytes(float $gigabytes): int
+{
+    return (int) round($gigabytes * 1024 ** 3);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function catalogFilterAudio(string $codec, string $language, int $channels = 2): array
+{
+    return ['stream_type' => 2, 'codec' => $codec, 'language_code' => $language, 'channels' => $channels];
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function catalogFilterSubtitle(string $language, bool $external = false): array
+{
+    return ['stream_type' => 3, 'codec' => $external ? 'srt' : 'pgs', 'language_code' => $language, 'is_external' => $external];
+}
+
+/**
+ * Four movies covering every video filter. Amber and Birch were added either side of midnight in Copenhagen.
+ */
+function catalogFilterMovies(Library $library): void
+{
+    catalogFilterItem($library, MediaItemType::Movie, 'Amber Harbor', ['year' => 1994, 'content_rating' => 'PG-13', 'plex_added_at' => '2024-05-11 22:30:00'], ['Drama'], [
+        [['video_resolution' => '4k', 'hdr' => 'dolby_vision', 'video_codec' => 'hevc', 'audio_codec' => 'truehd', 'audio_channels' => 8, 'container' => 'mkv', 'bitrate' => 60000], [catalogFilterGigabytes(40)], [
+            catalogFilterAudio('truehd', 'eng', 8), catalogFilterSubtitle('dan'), catalogFilterSubtitle('eng', external: true),
+        ]],
+    ]);
+    catalogFilterItem($library, MediaItemType::Movie, 'Birch Valley', ['year' => 2001, 'content_rating' => 'R', 'plex_added_at' => '2024-05-11 21:30:00'], ['Comedy', 'Drama'], [
+        [['video_resolution' => '1080', 'video_codec' => 'h264', 'audio_codec' => 'ac3', 'audio_channels' => 6, 'container' => 'mp4', 'bitrate' => 8000], [catalogFilterGigabytes(4), catalogFilterGigabytes(3)], [
+            catalogFilterAudio('ac3', 'jpn', 6), catalogFilterSubtitle('eng'),
+        ]],
+    ]);
+    catalogFilterItem($library, MediaItemType::Movie, 'Cedar Lane', ['year' => 2010, 'content_rating' => 'PG', 'plex_added_at' => '2024-06-01 12:00:00'], ['Comedy'], [
+        [['video_resolution' => '720', 'video_codec' => 'h264', 'audio_codec' => 'aac', 'audio_channels' => 2, 'container' => 'avi', 'bitrate' => 2500], [catalogFilterGigabytes(1.5)], [
+            catalogFilterAudio('aac', 'eng'),
+        ]],
+        [['video_resolution' => '4k', 'hdr' => 'hdr10', 'video_codec' => 'hevc', 'audio_codec' => 'eac3', 'audio_channels' => 6, 'container' => 'mkv', 'bitrate' => 25000], [catalogFilterGigabytes(20)], [
+            catalogFilterAudio('eac3', 'fra', 6), catalogFilterSubtitle('fra', external: true),
+        ]],
+    ]);
+    catalogFilterItem($library, MediaItemType::Movie, 'Dune Road', ['year' => null, 'plex_added_at' => '2024-06-02 12:00:00']);
+}
+
+/**
+ * The titles of the listed items, in order.
+ *
+ * @return list<string>
+ */
+function catalogFilterTitles(TestResponse $response): array
+{
+    return array_column($response->inertiaProps('items.data'), 'title');
+}
+
+test('filters movies by every video filter', function (string $query, array $titles) {
+    app(Settings::class)->setTimezone('Europe/Copenhagen');
+    $library = Library::factory()->for($this->server)->create();
+    catalogFilterMovies($library);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?'.$query);
+
+    expect(catalogFilterTitles($response))->toBe($titles)
+        ->and($response->inertiaProps('tabTotal'))->toBe(4);
+})->with([
+    'one genre' => ['genre[]=Comedy', ['Birch Valley', 'Cedar Lane']],
+    'any of two genres' => ['genre[]=Comedy&genre[]=Drama', ['Amber Harbor', 'Birch Valley', 'Cedar Lane']],
+    'content rating' => ['content_rating[]=PG-13', ['Amber Harbor']],
+    'year from' => ['year_min=2000', ['Birch Valley', 'Cedar Lane']],
+    'year range' => ['year_min=1990&year_max=2005', ['Amber Harbor', 'Birch Valley']],
+    'added on a day in the install time zone' => ['added_from=2024-05-12&added_to=2024-05-12', ['Amber Harbor']],
+    'added up to a day in the install time zone' => ['added_to=2024-05-11', ['Birch Valley']],
+    'resolution of any version' => ['resolution[]=4k', ['Amber Harbor', 'Cedar Lane']],
+    'SDR means no HDR' => ['hdr[]=sdr', ['Birch Valley', 'Cedar Lane']],
+    'HDR kind' => ['hdr[]=hdr10', ['Cedar Lane']],
+    'video codec' => ['video_codec[]=h264', ['Birch Valley', 'Cedar Lane']],
+    'audio codec of a stream' => ['audio_codec[]=truehd', ['Amber Harbor']],
+    'channels' => ['channels[]=6', ['Birch Valley', 'Cedar Lane']],
+    'audio language' => ['audio_language[]=jpn', ['Birch Valley']],
+    'subtitle language' => ['subtitle_language[]=eng', ['Amber Harbor', 'Birch Valley']],
+    'subtitle source' => ['subtitle_source[]=external', ['Amber Harbor', 'Cedar Lane']],
+    'subtitle language and source on the same stream' => ['subtitle_language[]=eng&subtitle_source[]=external', ['Amber Harbor']],
+    'no stream with both subtitle language and source' => ['subtitle_language[]=dan&subtitle_source[]=external', []],
+    'both subtitle sources' => ['subtitle_language[]=fra&subtitle_source[]=embedded&subtitle_source[]=external', ['Cedar Lane']],
+    'size of a version from' => ['size_min=10', ['Amber Harbor', 'Cedar Lane']],
+    'size adds up the files of a version' => ['size_min=6.5&size_max=7.5', ['Birch Valley']],
+    'bitrate in Mb/s' => ['bitrate_min=20', ['Amber Harbor', 'Cedar Lane']],
+    'container' => ['container[]=avi', ['Cedar Lane']],
+    'several filters together' => ['genre[]=Comedy&resolution[]=4k&audio_language[]=fra', ['Cedar Lane']],
+]);
+
+test('filters episodes by the genres of their show', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
+    catalogFilterItem($library, MediaItemType::Show, 'Quiet Harbor', ['rating_key' => '100'], ['Mystery']);
+    catalogFilterItem($library, MediaItemType::Show, 'Loud Valley', ['rating_key' => '200'], ['Comedy']);
+    catalogFilterItem($library, MediaItemType::Episode, 'Pilot', ['grandparent_rating_key' => '100', 'grandparent_title' => 'Quiet Harbor']);
+    catalogFilterItem($library, MediaItemType::Episode, 'Laughs', ['grandparent_rating_key' => '200', 'grandparent_title' => 'Loud Valley']);
+    $elsewhere = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
+    catalogFilterItem($elsewhere, MediaItemType::Show, 'Other Mystery', ['rating_key' => '200'], ['Mystery']);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', [$library, 'episodes']).'?genre[]=Mystery');
+
+    expect(catalogFilterTitles($response))->toBe(['Pilot']);
+    $response->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload->where('facets.genre', ['options' => [
+        ['value' => 'Comedy', 'label' => 'Comedy', 'count' => 1],
+        ['value' => 'Mystery', 'label' => 'Mystery', 'count' => 1],
+    ]])));
+});
+
+test('filters music by artist, format, lossless, bitrate and album year', function (string $tab, string $query, array $titles) {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    catalogFilterItem($library, MediaItemType::Album, 'Blue Hour', ['rating_key' => '10', 'parent_title' => 'Cobalt', 'year' => 1999]);
+    catalogFilterItem($library, MediaItemType::Album, 'Green Days', ['rating_key' => '20', 'parent_title' => 'Birch Band', 'year' => 2015]);
+    catalogFilterItem($library, MediaItemType::Track, 'Guest Spot', ['parent_rating_key' => '10', 'grandparent_title' => 'Cobalt', 'original_title' => 'Amber Duo'], versions: [[['audio_codec' => 'flac', 'bitrate' => 1411]]]);
+    catalogFilterItem($library, MediaItemType::Track, 'Own Song', ['parent_rating_key' => '10', 'grandparent_title' => 'Cobalt'], versions: [[['audio_codec' => 'mp3', 'bitrate' => 320]]]);
+    catalogFilterItem($library, MediaItemType::Track, 'Field Notes', ['parent_rating_key' => '20', 'grandparent_title' => 'Birch Band', 'original_title' => 'Cobalt'], versions: [[['audio_codec' => 'alac', 'bitrate' => 900]]]);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', [$library, $tab]).'?'.$query);
+
+    expect(catalogFilterTitles($response))->toBe($titles);
+})->with([
+    'track artist or album artist' => ['tracks', 'artist[]=Cobalt', ['Field Notes', 'Guest Spot', 'Own Song']],
+    'track artist only' => ['tracks', 'artist[]=Amber%20Duo', ['Guest Spot']],
+    'format' => ['tracks', 'audio_codec[]=mp3', ['Own Song']],
+    'lossless' => ['tracks', 'lossless=1', ['Field Notes', 'Guest Spot']],
+    'bitrate in kb/s' => ['tracks', 'bitrate_min=500&bitrate_max=1000', ['Field Notes']],
+    'album year' => ['tracks', 'year_max=2000', ['Guest Spot', 'Own Song']],
+    'album artist' => ['albums', 'artist[]=Birch%20Band', ['Green Days']],
+]);
+
+test('counts facet values under every other active filter', function () {
+    $library = Library::factory()->for($this->server)->create();
+    catalogFilterMovies($library);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?genre[]=Comedy&resolution[]=4k');
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->missing('facets')
+        ->loadDeferredProps(fn (Assert $reload) => $reload
+            ->where('facets.genre.options', [
+                ['value' => 'Comedy', 'label' => 'Comedy', 'count' => 1],
+                ['value' => 'Drama', 'label' => 'Drama', 'count' => 1],
+            ])
+            ->where('facets.resolution.options', [
+                ['value' => '4k', 'label' => '4K', 'count' => 1],
+                ['value' => '1080', 'label' => '1080p', 'count' => 1],
+                ['value' => '720', 'label' => '720p', 'count' => 1],
+            ])
+            ->where('facets.content_rating.options', [['value' => 'PG', 'label' => 'PG', 'count' => 1]])
+            ->where('facets.hdr.options', [
+                ['value' => 'hdr10', 'label' => 'HDR10', 'count' => 1],
+                ['value' => 'sdr', 'label' => 'SDR', 'count' => 1],
+            ])
+            ->where('facets.audio_language.options', [
+                ['value' => 'eng', 'label' => 'eng', 'count' => 1],
+                ['value' => 'fra', 'label' => 'fra', 'count' => 1],
+            ])
+            ->where('facets.year', ['min' => 2010, 'max' => 2010])
+            ->where('facets.size', ['min' => 1.5, 'max' => 20])
+            ->missing('facets.added')));
+});
+
+test('lists a selected facet value even when nothing matches it', function () {
+    $library = Library::factory()->for($this->server)->create();
+    catalogFilterMovies($library);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?content_rating[]=G');
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('total', 0)
+        ->loadDeferredProps(fn (Assert $reload) => $reload
+            ->where('facets.content_rating.options', [
+                ['value' => 'PG', 'label' => 'PG', 'count' => 1],
+                ['value' => 'PG-13', 'label' => 'PG-13', 'count' => 1],
+                ['value' => 'R', 'label' => 'R', 'count' => 1],
+                ['value' => 'G', 'label' => 'G', 'count' => 0],
+            ])
+            ->where('facets.genre.options', [])
+            ->where('facets.year', ['min' => null, 'max' => null])));
+});
+
+test('counts lossless tracks under the other filters', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    catalogFilterItem($library, MediaItemType::Track, 'Guest Spot', ['grandparent_title' => 'Cobalt'], versions: [[['audio_codec' => 'flac', 'bitrate' => 1411]]]);
+    catalogFilterItem($library, MediaItemType::Track, 'Own Song', ['grandparent_title' => 'Cobalt'], versions: [[['audio_codec' => 'mp3', 'bitrate' => 320]]]);
+    catalogFilterItem($library, MediaItemType::Track, 'Field Notes', ['grandparent_title' => 'Birch Band'], versions: [[['audio_codec' => 'alac', 'bitrate' => 900]]]);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', [$library, 'tracks']).'?artist[]=Cobalt&lossless=1');
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('filters.3', ['key' => 'lossless', 'label' => 'Lossless', 'kind' => 'toggle', 'selected' => true])
+        ->loadDeferredProps(fn (Assert $reload) => $reload
+            ->where('facets.lossless', ['count' => 1])
+            ->where('facets.audio_codec.options', [['value' => 'flac', 'label' => 'FLAC', 'count' => 1]])
+            ->where('facets.bitrate', ['min' => 1411, 'max' => 1411])
+            ->where('facets.artist.options', [
+                ['value' => 'Birch Band', 'label' => 'Birch Band', 'count' => 1],
+                ['value' => 'Cobalt', 'label' => 'Cobalt', 'count' => 1],
+            ])));
+});

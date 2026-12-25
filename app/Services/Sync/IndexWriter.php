@@ -8,6 +8,7 @@ use App\Enums\MediaItemType;
 use App\Models\Library;
 use App\Models\MediaItem;
 use App\Models\MediaItemExternalId;
+use App\Models\MediaItemPerson;
 use App\Models\MediaItemTag;
 use App\Models\MediaPart;
 use App\Models\MediaStream;
@@ -115,7 +116,8 @@ class IndexWriter
 
     /**
      * Store the full details of items already in the library's index and mark them seen by the run: fields,
-     * merge keys, external IDs and tags, plus versions with parts and streams for types with files. Items the
+     * merge keys, external IDs, tags and cast and crew, plus versions with parts and streams for types with
+     * files. People are only written from details: lists may carry just some of them. Items the
      * index does not have, of a type the library does not hold, or that the server places in another library
      * are left out (a sweep then removes them). Written items are no longer flagged `needs_details`.
      *
@@ -146,6 +148,7 @@ class IndexWriter
 
         $this->replaceExternalIds($detailed);
         $this->replaceTags($detailed);
+        $this->replacePeople($detailed);
         $this->replaceVersions(array_map(
             fn (ServerItem $item): array => $item->versions ?? [],
             array_filter($detailed, fn (ServerItem $item): bool => $item->type->hasFiles()),
@@ -292,6 +295,45 @@ class IndexWriter
     }
 
     /**
+     * Replace the cast and crew of the given items. Positions count from 0 within each kind, in the server's
+     * order.
+     *
+     * @param  array<int, ServerItem>  $items  keyed by media item id
+     */
+    private function replacePeople(array $items): void
+    {
+        if ($items === []) {
+            return;
+        }
+
+        foreach (self::chunks(array_keys($items)) as $chunk) {
+            MediaItemPerson::query()->whereIn('media_item_id', $chunk)->delete();
+        }
+
+        $rows = [];
+
+        foreach ($items as $id => $item) {
+            $positions = [];
+
+            foreach ($item->people as $person) {
+                $position = $positions[$person->kind] ?? 0;
+                $positions[$person->kind] = $position + 1;
+
+                $rows[] = [
+                    'media_item_id' => $id,
+                    'kind' => $person->kind,
+                    'name' => self::text($person->name, 255),
+                    'role' => self::text($person->role, 255),
+                    'thumb' => self::exact($person->thumb, 500),
+                    'position' => min($position, self::MAX_SMALL_INT),
+                ];
+            }
+        }
+
+        self::insert(MediaItemPerson::class, $rows);
+    }
+
+    /**
      * Replace the versions of the given items (their parts and streams go with them). Versions are matched
      * back to their new row IDs by the server's own media ID; versions without one are inserted one by one.
      *
@@ -374,6 +416,14 @@ class IndexWriter
                     'is_default' => $stream->isDefault,
                     'is_external' => $stream->isExternal,
                     'display_title' => self::text($stream->displayTitle, 255),
+                    'title' => self::text($stream->title, 255),
+                    'extended_display_title' => self::text($stream->extendedDisplayTitle, 255),
+                    'language' => self::text($stream->language, 50),
+                    'profile' => self::text($stream->profile, 50),
+                    'bitrate' => self::number($stream->bitrate, self::MAX_INT),
+                    'is_forced' => $stream->isForced,
+                    'is_hearing_impaired' => $stream->isHearingImpaired,
+                    'frame_rate' => $stream->frameRate !== null && $stream->frameRate > 0 && $stream->frameRate < 1000 ? round($stream->frameRate, 3) : null,
                 ];
             }
         }
@@ -576,7 +626,7 @@ class IndexWriter
     }
 
     /**
-     * @param  class-string<MediaItemExternalId|MediaItemTag|MediaVersion|MediaPart|MediaStream>  $model
+     * @param  class-string<MediaItemExternalId|MediaItemTag|MediaItemPerson|MediaVersion|MediaPart|MediaStream>  $model
      * @param  list<array<string, mixed>>  $rows
      */
     private static function insert(string $model, array $rows): void

@@ -18,6 +18,7 @@ final readonly class ServerItem
      * @param  list<string>  $genres
      * @param  list<string>  $collections
      * @param  list<ServerItemVersion>|null  $versions  null when the response carried no media information
+     * @param  list<ServerItemPerson>  $people  cast and crew in the server's order (lists may carry only some)
      */
     public function __construct(
         public string $key,
@@ -50,5 +51,6 @@ final readonly class ServerItem
         public array $collections = [],
         public ?array $versions = null,
         public ?string $libraryKey = null,
+        public array $people = [],
     ) {}
 }

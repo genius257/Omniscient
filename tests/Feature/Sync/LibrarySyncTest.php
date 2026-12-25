@@ -10,6 +10,7 @@ use App\Jobs\RunSyncStep;
 use App\Models\Library;
 use App\Models\MediaItem;
 use App\Models\MediaItemExternalId;
+use App\Models\MediaItemPerson;
 use App\Models\MediaPart;
 use App\Models\MediaServer;
 use App\Models\MediaStream;
@@ -136,6 +137,31 @@ function runNextStep(SyncRun $run): void
 function indexedItem(Library $library, string $ratingKey): MediaItem
 {
     return $library->items()->where('rating_key', $ratingKey)->firstOrFail();
+}
+
+/**
+ * The item's stored cast and crew as [kind, name, role, thumb, position], in the order they were written.
+ *
+ * @return list<array{0: string, 1: string, 2: string|null, 3: string|null, 4: int}>
+ */
+function syncedPeople(MediaItem $item): array
+{
+    return array_values(MediaItemPerson::query()->where('media_item_id', $item->id)->orderBy('id')->get()
+        ->map(fn (MediaItemPerson $person): array => [$person->kind, $person->name, $person->role, $person->thumb, $person->position])
+        ->all());
+}
+
+/**
+ * Fakes the show section (key 2) of a server: one list page per level and the full metadata of shows and episodes.
+ */
+function fakeSyncShows(string $baseUrl): void
+{
+    Http::fake([
+        PlexFixtures::listUrl($baseUrl, '2', 2) => PlexFixtures::response('sync/shows'),
+        PlexFixtures::listUrl($baseUrl, '2', 3) => PlexFixtures::response('sync/seasons'),
+        PlexFixtures::listUrl($baseUrl, '2', 4) => PlexFixtures::response('sync/episodes'),
+        "{$baseUrl}/library/metadata/*" => PlexFixtures::metadataFor('sync/shows-metadata'),
+    ]);
 }
 
 /**
@@ -313,7 +339,9 @@ describe('full sync', function () {
                 [1, 'hevc', null, null, true, false],
                 [2, 'eac3', 'eng', 6, true, false],
                 [2, 'ac3', 'dan', 2, false, false],
+                [2, 'aac', 'eng', 2, false, false],
                 [3, 'pgs', 'eng', null, false, false],
+                [3, 'srt', 'eng', null, false, false],
                 [3, 'srt', 'dan', null, false, true],
             ]);
 
@@ -328,15 +356,85 @@ describe('full sync', function () {
         expect(indexedItem($this->movies, '1103')->versions()->sole()->hdr)->toBe('hlg');
     });
 
+    test('stores stream titles, languages, profiles, bitrates and forced and hearing impaired flags', function () {
+        fakeSyncMovies($this->server->base_url);
+
+        syncLibraryNow($this->movies);
+
+        $streams = MediaStream::query()->where('media_version_id', indexedItem($this->movies, '1101')->versions()->sole()->id)->orderBy('id')->get();
+        expect($streams->map(fn (MediaStream $stream): array => [
+            $stream->stream_type, $stream->title, $stream->language, $stream->profile, $stream->bitrate, $stream->is_forced, $stream->is_hearing_impaired,
+        ])->all())->toBe([
+            [1, null, null, 'main 10', 17000, false, false],
+            [2, null, 'English', null, 640, false, false],
+            [2, null, 'Dansk', null, 192, false, false],
+            [2, "Director's Commentary", 'English', 'lc', 128, false, false],
+            [3, 'Forced', 'English', null, null, true, false],
+            [3, 'SDH', 'English', null, null, false, true],
+            [3, null, 'Dansk', null, null, false, false],
+        ])
+            ->and($streams[0]->extended_display_title)->toBe('4K DoVi/HDR10 (HEVC Main 10)')
+            ->and((float) $streams[0]->frame_rate)->toBe(23.976)
+            ->and($streams->slice(1)->pluck('frame_rate')->filter()->all())->toBe([]);
+        $harbor = indexedItem($this->movies, '1102')->versions()->where('plex_media_id', 11022)->sole()->streams;
+        expect($harbor->firstWhere('stream_type', 2))->extended_display_title->toBe('English (TrueHD 7.1 Atmos)')->bitrate->toBe(4500)
+            ->and((float) $harbor->firstWhere('stream_type', 1)?->frame_rate)->toBe(24.0);
+    });
+
+    test('stores the cast and crew from details in the server\'s order, never from lists', function () {
+        Queue::fake([RunSyncStep::class]);
+        fakeSyncMovies($this->server->base_url);
+        $run = app(SyncStarter::class)->start($this->movies, SyncKind::Full, SyncTrigger::Manual);
+
+        runNextStep($run);
+
+        expect($run->fresh()?->phase)->toBe(SyncPhase::Details)
+            ->and(MediaItemPerson::query()->exists())->toBeFalse();
+
+        runNextStep($run);
+
+        expect(syncedPeople(indexedItem($this->movies, '1101')))->toBe([
+            ['actor', 'Ada Placeholder', 'The Courier', 'https://images.example.invalid/people/ada-placeholder.jpg', 0],
+            ['actor', 'Ben Example', 'Dispatcher', null, 1],
+            ['actor', 'Cora Sample', null, null, 2],
+            ['director', 'Dana Fictional', null, null, 0],
+            ['writer', 'Eli Madeup', null, null, 0],
+            ['writer', 'Dana Fictional', null, null, 1],
+        ])
+            ->and(MediaItemPerson::query()->distinct()->pluck('media_item_id')->all())->toBe([indexedItem($this->movies, '1101')->id]);
+    });
+
+    test('cuts stream texts and names to their columns and drops photo URLs and frame rates that do not fit', function () {
+        $long = str_repeat('x', 600);
+        $movies = [syntheticMovie(1, [
+            'Role' => [['tag' => $long, 'role' => $long, 'thumb' => 'https://images.example.invalid/'.$long]],
+            'Media' => [['id' => 1, 'Part' => [['id' => 2, 'Stream' => [
+                ['streamType' => 2, 'codec' => 'aac', 'title' => $long, 'extendedDisplayTitle' => $long, 'language' => $long, 'profile' => $long, 'bitrate' => 4294967296],
+                ['streamType' => 1, 'codec' => 'h264', 'frameRate' => 'NTSC'],
+                ['streamType' => 1, 'codec' => 'hevc', 'frameRate' => 1200],
+            ]]]]],
+        ])];
+        fakeMovieSection($this->server->base_url, $movies);
+
+        syncLibraryNow($this->movies);
+
+        expect(MediaItemPerson::query()->sole())
+            ->name->toHaveLength(255)
+            ->role->toHaveLength(255)
+            ->thumb->toBeNull();
+        expect(MediaStream::query()->where('stream_type', 1)->pluck('frame_rate')->all())->toBe([null, null]);
+        expect(MediaStream::query()->where('stream_type', 2)->sole())
+            ->title->toHaveLength(255)
+            ->extended_display_title->toHaveLength(255)
+            ->language->toHaveLength(50)
+            ->profile->toHaveLength(50)
+            ->bitrate->toBeNull();
+    });
+
     test('indexes a show library with hoisted show attributes and legacy agent GUIDs', function () {
         $shows = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(['key' => '2']);
         $base = $this->server->base_url;
-        Http::fake([
-            PlexFixtures::listUrl($base, '2', 2) => PlexFixtures::response('sync/shows'),
-            PlexFixtures::listUrl($base, '2', 3) => PlexFixtures::response('sync/seasons'),
-            PlexFixtures::listUrl($base, '2', 4) => PlexFixtures::response('sync/episodes'),
-            "{$base}/library/metadata/*" => PlexFixtures::metadataFor('sync/shows-metadata'),
-        ]);
+        fakeSyncShows($base);
 
         $run = syncLibraryNow($shows);
 
@@ -369,6 +467,24 @@ describe('full sync', function () {
             ->toBe(['collection:Orchard Collection', 'genre:Drama', 'genre:Mystery'])
             ->and($orchard->versions)->toBeEmpty()
             ->and(indexedItem($shows, '2111')->details_synced_at)->toBeNull();
+    });
+
+    test('stores the cast and crew of shows and episodes', function () {
+        $shows = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(['key' => '2']);
+        fakeSyncShows($this->server->base_url);
+
+        syncLibraryNow($shows);
+
+        expect(syncedPeople(indexedItem($shows, '2101')))->toBe([
+            ['actor', 'Fay Invented', 'Orchard Keeper', 'https://images.example.invalid/people/fay-invented.jpg', 0],
+            ['actor', 'Gus Pretend', 'Neighbour', null, 1],
+        ])
+            ->and(syncedPeople(indexedItem($shows, '2121')))->toBe([
+                ['actor', 'Hal Guest', 'Visitor', null, 0],
+                ['director', 'Ivy Director', null, null, 0],
+                ['writer', 'Jon Writer', null, null, 0],
+            ])
+            ->and(syncedPeople(indexedItem($shows, '2111')))->toBe([]);
     });
 
     test('indexes a music library, reading details of artists and albums but not of tracks', function () {
@@ -544,6 +660,31 @@ describe('incremental sync', function () {
         $library = $this->movies->fresh();
         expect($library?->last_synced_at?->toDateTimeString())->toBe('2026-12-25 12:20:00')
             ->and($library?->last_full_synced_at?->toDateTimeString())->toBe('2026-12-25 12:00:00');
+    });
+
+    test('replaces the cast and crew and stream details of a changed movie', function () {
+        $listed = [...PlexFixtures::json('sync/movies')['MediaContainer']['Metadata'][0], 'updatedAt' => 1798200400];
+        $details = [...PlexFixtures::json('sync/movies-metadata')['MediaContainer']['Metadata'][0], 'updatedAt' => 1798200400];
+        $details['Role'] = [['tag' => 'Ada Placeholder', 'role' => 'The Courier'], ['tag' => 'Kim Newcast', 'role' => 'Stranger']];
+        unset($details['Director'], $details['Writer']);
+        $details['Media'][0]['Part'][0]['Stream'][4] = [...$details['Media'][0]['Part'][0]['Stream'][4], 'forced' => false, 'title' => 'Signs and songs'];
+        fakeSyncMovies($this->server->base_url, [
+            $this->changesUrl => PlexFixtures::response('sync/movies', ['Metadata' => [$listed], 'size' => 1, 'totalSize' => 1]),
+            'http://plex-attic.test:32400/library/metadata/1101?*' => Http::response(['MediaContainer' => ['size' => 1, 'librarySectionID' => 1, 'Metadata' => [$details]]]),
+        ]);
+        syncLibraryNow($this->movies);
+        $this->travelTo(CarbonImmutable::parse('2026-12-25 12:20:00'));
+
+        syncLibraryNow($this->movies, SyncKind::Incremental);
+
+        $signal = indexedItem($this->movies, '1101');
+        expect(syncedPeople($signal))->toBe([
+            ['actor', 'Ada Placeholder', 'The Courier', null, 0],
+            ['actor', 'Kim Newcast', 'Stranger', null, 1],
+        ]);
+        expect($signal->versions()->sole()->streams()->where('codec', 'pgs')->sole())
+            ->title->toBe('Signs and songs')
+            ->is_forced->toBeFalse();
     });
 
     test('reads details again for a movie whose files changed', function () {

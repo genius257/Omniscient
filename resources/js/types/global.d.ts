@@ -1,4 +1,4 @@
-import type { AppInfo } from '@/types/app';
+import type { AppInfo, NavLibrary } from '@/types/app';
 import type { SharedAuth } from '@/types/auth';
 
 declare module 'react' {
@@ -14,6 +14,8 @@ declare module '@inertiajs/core' {
             auth: SharedAuth;
             app: AppInfo;
             sidebarOpen: boolean;
+            /** The viewer's visible libraries by title, for the sidebar. */
+            navLibraries: NavLibrary[];
             [key: string]: unknown;
         };
     }

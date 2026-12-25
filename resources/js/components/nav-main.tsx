@@ -1,21 +1,35 @@
 import { Link } from '@inertiajs/react';
 import {
     SidebarGroup,
+    SidebarGroupLabel,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
-export function NavMain({ items }: { items: NavItem[] }) {
+/**
+ * A group of sidebar links, with an optional label that hides when the sidebar is collapsed to icons.
+ */
+export function NavMain({
+    items,
+    label,
+}: {
+    items: NavItem[];
+    label?: string;
+}) {
     const { isCurrentUrl } = useCurrentUrl();
 
     return (
         <SidebarGroup className="px-2 py-0">
+            {label !== undefined && (
+                <SidebarGroupLabel>{label}</SidebarGroupLabel>
+            )}
             <SidebarMenu>
                 {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
+                    <SidebarMenuItem key={toUrl(item.href)}>
                         <SidebarMenuButton
                             asChild
                             isActive={item.isActive ?? isCurrentUrl(item.href)}
