@@ -1,0 +1,249 @@
+{
+    "MediaContainer": {
+        "size": 5,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 2,
+        "librarySectionTitle": "Test Shows",
+        "Metadata": [
+            {
+                "ratingKey": "2101",
+                "key": "/library/metadata/2101/children",
+                "guid": "plex://show/5f0000000000000000002101",
+                "type": "show",
+                "title": "Quiet Orchard",
+                "year": 2019,
+                "leafCount": 2,
+                "childCount": 1,
+                "contentRating": "TV-14",
+                "studio": "Placeholder Network",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "thumb": "/library/metadata/2101/thumb/1766660000",
+                "Genre": [
+                    {
+                        "tag": "Drama"
+                    },
+                    {
+                        "tag": "Mystery"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "imdb://tt0002101"
+                    },
+                    {
+                        "id": "tmdb://62101"
+                    },
+                    {
+                        "id": "tvdb://72101"
+                    }
+                ],
+                "summary": "A synthetic show about an orchard.",
+                "Collection": [
+                    {
+                        "tag": "Orchard Collection"
+                    }
+                ]
+            },
+            {
+                "ratingKey": 2102,
+                "key": "/library/metadata/2102/children",
+                "guid": "com.plexapp.agents.thetvdb://72102?lang=en",
+                "type": "show",
+                "title": "Old Agent Show",
+                "year": 2005,
+                "leafCount": 1,
+                "childCount": 1,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "summary": "A show matched by a legacy agent."
+            },
+            {
+                "ratingKey": "2121",
+                "key": "/library/metadata/2121",
+                "parentRatingKey": "2111",
+                "guid": "plex://episode/5f0000000000000000002121",
+                "type": "episode",
+                "title": "Pilot Light",
+                "parentTitle": "Season 1",
+                "index": 1,
+                "parentIndex": 1,
+                "year": 2019,
+                "duration": 2700000,
+                "originallyAvailableAt": "2019-03-01",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 21210,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 212100,
+                                "key": "/library/parts/212100/1766660000/file.mkv",
+                                "duration": 2700000,
+                                "file": "/media/tv/Quiet Orchard (2019)/Season 01/Quiet Orchard - S01E01 - Pilot Light.mkv",
+                                "size": 1500000000,
+                                "container": "mkv",
+                                "Stream": [
+                                    {
+                                        "id": 21211,
+                                        "streamType": 1,
+                                        "codec": "h264",
+                                        "index": 0,
+                                        "colorTrc": "bt709",
+                                        "displayTitle": "1080p (H.264)"
+                                    },
+                                    {
+                                        "id": 21212,
+                                        "streamType": 2,
+                                        "default": true,
+                                        "codec": "aac",
+                                        "index": 1,
+                                        "channels": 2,
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "Stereo (AAC)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "imdb://tt0002121"
+                    },
+                    {
+                        "id": "tmdb://32121"
+                    },
+                    {
+                        "id": "tvdb://42121"
+                    }
+                ],
+                "grandparentRatingKey": "2101",
+                "grandparentTitle": "Quiet Orchard"
+            },
+            {
+                "ratingKey": "2122",
+                "key": "/library/metadata/2122",
+                "parentRatingKey": "2111",
+                "guid": "local://2122",
+                "type": "episode",
+                "title": "Episode 2",
+                "parentTitle": "Season 1",
+                "index": 2,
+                "parentIndex": 1,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 21220,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 212200,
+                                "key": "/library/parts/212200/1766660000/file.mkv",
+                                "duration": 2700000,
+                                "file": "/media/tv/Quiet Orchard (2019)/Season 01/Quiet Orchard - S01E02.mkv",
+                                "size": 1500000000,
+                                "container": "mkv",
+                                "Stream": [
+                                    {
+                                        "id": 21221,
+                                        "streamType": 1,
+                                        "codec": "h264",
+                                        "index": 0,
+                                        "colorTrc": "bt709",
+                                        "displayTitle": "1080p (H.264)"
+                                    },
+                                    {
+                                        "id": 21222,
+                                        "streamType": 2,
+                                        "default": true,
+                                        "codec": "aac",
+                                        "index": 1,
+                                        "channels": 2,
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "Stereo (AAC)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "grandparentRatingKey": "2101",
+                "grandparentTitle": "Quiet Orchard"
+            },
+            {
+                "ratingKey": "2131",
+                "key": "/library/metadata/2131",
+                "parentRatingKey": "2112",
+                "grandparentRatingKey": "2102",
+                "guid": "com.plexapp.agents.thetvdb://72102/1/1?lang=en",
+                "type": "episode",
+                "title": "Old Beginnings",
+                "grandparentTitle": "Old Agent Show",
+                "parentTitle": "Season 1",
+                "index": "1",
+                "parentIndex": "1",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 21310,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 213100,
+                                "key": "/library/parts/213100/1766660000/file.mkv",
+                                "duration": 2700000,
+                                "file": "/media/tv/Old Agent Show/Season 01/Old Agent Show - S01E01.mkv",
+                                "size": 1500000000,
+                                "container": "mkv",
+                                "Stream": [
+                                    {
+                                        "id": 21311,
+                                        "streamType": 1,
+                                        "codec": "h264",
+                                        "index": 0,
+                                        "colorTrc": "bt709",
+                                        "displayTitle": "1080p (H.264)"
+                                    },
+                                    {
+                                        "id": 21312,
+                                        "streamType": 2,
+                                        "default": true,
+                                        "codec": "aac",
+                                        "index": 1,
+                                        "channels": 2,
+                                        "languageCode": "ger",
+                                        "languageTag": "ge",
+                                        "displayTitle": "Stereo (AAC)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -1,0 +1,138 @@
+{
+    "MediaContainer": {
+        "size": 3,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 2,
+        "librarySectionTitle": "Test Shows",
+        "librarySectionUUID": "22222222-0000-4000-8000-000000000000",
+        "mediaTagPrefix": "/system/bundle/media/flags/",
+        "mediaTagVersion": 1766660000,
+        "totalSize": 3,
+        "offset": 0,
+        "viewGroup": "episode",
+        "grandparentRatingKey": 2101,
+        "grandparentTitle": "Quiet Orchard",
+        "grandparentGuid": "plex://show/5f0000000000000000002101",
+        "Metadata": [
+            {
+                "ratingKey": "2121",
+                "key": "/library/metadata/2121",
+                "parentRatingKey": "2111",
+                "guid": "plex://episode/5f0000000000000000002121",
+                "type": "episode",
+                "title": "Pilot Light",
+                "parentTitle": "Season 1",
+                "index": 1,
+                "parentIndex": 1,
+                "year": 2019,
+                "duration": 2700000,
+                "originallyAvailableAt": "2019-03-01",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 21210,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 212100,
+                                "key": "/library/parts/212100/1766660000/file.mkv",
+                                "duration": 2700000,
+                                "file": "/media/tv/Quiet Orchard (2019)/Season 01/Quiet Orchard - S01E01 - Pilot Light.mkv",
+                                "size": 1500000000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "imdb://tt0002121"
+                    },
+                    {
+                        "id": "tmdb://32121"
+                    },
+                    {
+                        "id": "tvdb://42121"
+                    }
+                ]
+            },
+            {
+                "ratingKey": "2122",
+                "key": "/library/metadata/2122",
+                "parentRatingKey": "2111",
+                "guid": "local://2122",
+                "type": "episode",
+                "title": "Episode 2",
+                "parentTitle": "Season 1",
+                "index": 2,
+                "parentIndex": 1,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 21220,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 212200,
+                                "key": "/library/parts/212200/1766660000/file.mkv",
+                                "duration": 2700000,
+                                "file": "/media/tv/Quiet Orchard (2019)/Season 01/Quiet Orchard - S01E02.mkv",
+                                "size": 1500000000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "ratingKey": "2131",
+                "key": "/library/metadata/2131",
+                "parentRatingKey": "2112",
+                "grandparentRatingKey": "2102",
+                "guid": "com.plexapp.agents.thetvdb://72102/1/1?lang=en",
+                "type": "episode",
+                "title": "Old Beginnings",
+                "grandparentTitle": "Old Agent Show",
+                "parentTitle": "Season 1",
+                "index": "1",
+                "parentIndex": "1",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 21310,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 213100,
+                                "key": "/library/parts/213100/1766660000/file.mkv",
+                                "duration": 2700000,
+                                "file": "/media/tv/Old Agent Show/Season 01/Old Agent Show - S01E01.mkv",
+                                "size": 1500000000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

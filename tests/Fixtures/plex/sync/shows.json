@@ -1,0 +1,60 @@
+{
+    "MediaContainer": {
+        "size": 2,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 2,
+        "librarySectionTitle": "Test Shows",
+        "librarySectionUUID": "22222222-0000-4000-8000-000000000000",
+        "mediaTagPrefix": "/system/bundle/media/flags/",
+        "mediaTagVersion": 1766660000,
+        "totalSize": 2,
+        "offset": 0,
+        "viewGroup": "show",
+        "Metadata": [
+            {
+                "ratingKey": "2101",
+                "key": "/library/metadata/2101/children",
+                "guid": "plex://show/5f0000000000000000002101",
+                "type": "show",
+                "title": "Quiet Orchard",
+                "year": 2019,
+                "leafCount": 2,
+                "childCount": 1,
+                "contentRating": "TV-14",
+                "studio": "Placeholder Network",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "thumb": "/library/metadata/2101/thumb/1766660000",
+                "Genre": [
+                    {
+                        "tag": "Drama"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "imdb://tt0002101"
+                    },
+                    {
+                        "id": "tmdb://62101"
+                    },
+                    {
+                        "id": "tvdb://72101"
+                    }
+                ]
+            },
+            {
+                "ratingKey": 2102,
+                "key": "/library/metadata/2102/children",
+                "guid": "com.plexapp.agents.thetvdb://72102?lang=en",
+                "type": "show",
+                "title": "Old Agent Show",
+                "year": 2005,
+                "leafCount": 1,
+                "childCount": 1,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000
+            }
+        ]
+    }
+}

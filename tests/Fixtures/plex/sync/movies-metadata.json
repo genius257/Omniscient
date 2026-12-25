@@ -1,0 +1,413 @@
+{
+    "MediaContainer": {
+        "size": 4,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 1,
+        "librarySectionTitle": "Test Movies",
+        "Metadata": [
+            {
+                "ratingKey": "1101",
+                "key": "/library/metadata/1101",
+                "guid": "plex://movie/5f0000000000000000001101",
+                "type": "movie",
+                "title": "The Synthetic Signal",
+                "titleSort": "Synthetic Signal",
+                "summary": "A courier carries a made-up message across an imaginary city.",
+                "year": "2001",
+                "contentRating": "PG-13",
+                "studio": "Imaginary Pictures",
+                "audienceRating": 8,
+                "thumb": "/library/metadata/1101/thumb/1766660000",
+                "art": "/library/metadata/1101/art/1766660000",
+                "duration": 7200000,
+                "originallyAvailableAt": "2001-05-04",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11010,
+                        "duration": 7200000,
+                        "bitrate": 18500,
+                        "width": 3840,
+                        "height": 2160,
+                        "audioChannels": 6,
+                        "audioCodec": "eac3",
+                        "videoCodec": "hevc",
+                        "videoResolution": "4k",
+                        "container": "mkv",
+                        "videoFrameRate": "24p",
+                        "videoProfile": "main 10",
+                        "optimizedForStreaming": 0,
+                        "Part": [
+                            {
+                                "id": 110100,
+                                "key": "/library/parts/110100/1766660000/file.mkv",
+                                "duration": 7200000,
+                                "file": "/media/movies/The Synthetic Signal (2001)/The Synthetic Signal (2001).mkv",
+                                "size": 17650000000,
+                                "container": "mkv",
+                                "Stream": [
+                                    {
+                                        "id": 5001,
+                                        "streamType": 1,
+                                        "default": true,
+                                        "codec": "hevc",
+                                        "index": 0,
+                                        "bitrate": 17000,
+                                        "bitDepth": 10,
+                                        "colorPrimaries": "bt2020",
+                                        "colorTrc": "smpte2084",
+                                        "DOVIPresent": true,
+                                        "DOVIProfile": 8,
+                                        "DOVIBLCompatID": 1,
+                                        "height": 2160,
+                                        "width": 3840,
+                                        "displayTitle": "4K DoVi/HDR10 (HEVC Main 10)",
+                                        "extendedDisplayTitle": "4K DoVi/HDR10 (HEVC Main 10)"
+                                    },
+                                    {
+                                        "id": 5002,
+                                        "streamType": 2,
+                                        "default": true,
+                                        "selected": true,
+                                        "codec": "eac3",
+                                        "index": 1,
+                                        "channels": 6,
+                                        "language": "English",
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English (EAC3 5.1)"
+                                    },
+                                    {
+                                        "id": 5003,
+                                        "streamType": 2,
+                                        "default": "0",
+                                        "codec": "ac3",
+                                        "index": 2,
+                                        "channels": "2",
+                                        "language": "Dansk",
+                                        "languageCode": "dan",
+                                        "languageTag": "da",
+                                        "displayTitle": "Dansk (AC3 Stereo)"
+                                    },
+                                    {
+                                        "id": 5004,
+                                        "streamType": 3,
+                                        "codec": "pgs",
+                                        "index": 3,
+                                        "language": "English",
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English (PGS)"
+                                    },
+                                    {
+                                        "id": 5005,
+                                        "streamType": 3,
+                                        "key": "/library/streams/5005",
+                                        "codec": "srt",
+                                        "language": "Dansk",
+                                        "languageCode": "dan",
+                                        "languageTag": "da",
+                                        "displayTitle": "Dansk (SRT External)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "Genre": [
+                    {
+                        "tag": "Drama"
+                    },
+                    {
+                        "tag": "Thriller"
+                    },
+                    {
+                        "tag": "Mystery"
+                    }
+                ],
+                "Collection": [
+                    {
+                        "tag": "Signal Collection"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "imdb://tt0001101"
+                    },
+                    {
+                        "id": "tmdb://91101"
+                    },
+                    {
+                        "id": "tvdb://81101"
+                    }
+                ]
+            },
+            {
+                "ratingKey": 1102,
+                "key": "/library/metadata/1102",
+                "guid": "plex://movie/5f0000000000000000001102",
+                "type": "movie",
+                "title": "Fictional Harbor",
+                "titleSort": "Fictional Harbor",
+                "year": 2015,
+                "summary": "A synthetic summary.",
+                "audienceRating": "7.4",
+                "thumb": "/library/metadata/1102/thumb/1766660000",
+                "duration": 7100000,
+                "originallyAvailableAt": "2015-06-01",
+                "addedAt": "1700000100",
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11020,
+                        "duration": 7100000,
+                        "bitrate": 8500,
+                        "width": 1920,
+                        "height": 1080,
+                        "audioChannels": 2,
+                        "audioCodec": "aac",
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "container": "mp4",
+                        "Part": [
+                            {
+                                "id": 110200,
+                                "key": "/library/parts/110200/1766660000/file.mp4",
+                                "duration": 7100000,
+                                "file": "/media/movies/Fictional Harbor (2015)/Fictional Harbor (2015) - 1080p.mp4",
+                                "size": 7650000000,
+                                "container": "mp4",
+                                "Stream": [
+                                    {
+                                        "id": 5101,
+                                        "streamType": 1,
+                                        "codec": "h264",
+                                        "index": 0,
+                                        "colorTrc": "bt709",
+                                        "height": 1080,
+                                        "width": 1920,
+                                        "displayTitle": "1080p (H.264)"
+                                    },
+                                    {
+                                        "id": 5102,
+                                        "streamType": 2,
+                                        "default": 1,
+                                        "codec": "aac",
+                                        "index": 1,
+                                        "channels": 2,
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English (AAC Stereo)"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": 11022,
+                        "duration": 7100000,
+                        "bitrate": 25000,
+                        "width": 3840,
+                        "height": 2160,
+                        "audioChannels": 8,
+                        "audioCodec": "truehd",
+                        "videoCodec": "hevc",
+                        "videoResolution": "4k",
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 110221,
+                                "key": "/library/parts/110221/1766660000/file.mkv",
+                                "duration": 3550000,
+                                "file": "/media/movies/Fictional Harbor (2015)/Fictional Harbor (2015) - 2160p - pt1.mkv",
+                                "size": 30000000000,
+                                "container": "mkv",
+                                "Stream": [
+                                    {
+                                        "id": 5103,
+                                        "streamType": 1,
+                                        "codec": "hevc",
+                                        "index": 0,
+                                        "bitDepth": 10,
+                                        "colorPrimaries": "bt2020",
+                                        "colorTrc": "smpte2084",
+                                        "height": 2160,
+                                        "width": 3840,
+                                        "displayTitle": "4K HDR10 (HEVC Main 10)"
+                                    },
+                                    {
+                                        "id": 5104,
+                                        "streamType": 2,
+                                        "default": true,
+                                        "codec": "truehd",
+                                        "index": 1,
+                                        "channels": 8,
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English (TRUEHD 7.1)"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": 110222,
+                                "key": "/library/parts/110222/1766660000/file.mkv",
+                                "duration": 3550000,
+                                "file": "/media/movies/Fictional Harbor (2015)/Fictional Harbor (2015) - 2160p - pt2.mkv",
+                                "size": 30000000000,
+                                "container": "mkv",
+                                "Stream": [
+                                    {
+                                        "id": 5113,
+                                        "streamType": 1,
+                                        "codec": "hevc",
+                                        "index": 0,
+                                        "bitDepth": 10,
+                                        "colorPrimaries": "bt2020",
+                                        "colorTrc": "smpte2084",
+                                        "height": 2160,
+                                        "width": 3840,
+                                        "displayTitle": "4K HDR10 (HEVC Main 10)"
+                                    },
+                                    {
+                                        "id": 5114,
+                                        "streamType": 2,
+                                        "default": true,
+                                        "codec": "truehd",
+                                        "index": 1,
+                                        "channels": 8,
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English (TRUEHD 7.1)"
+                                    },
+                                    {
+                                        "id": 5105,
+                                        "streamType": 4,
+                                        "codec": "lrc",
+                                        "displayTitle": "Lyrics"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "Genre": [
+                    {
+                        "tag": "Drama"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "tmdb://91102"
+                    }
+                ]
+            },
+            {
+                "ratingKey": "1103",
+                "key": "/library/metadata/1103",
+                "guid": "local://1103",
+                "type": "movie",
+                "title": "Home Video 03",
+                "year": 2020,
+                "addedAt": 1700000200,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11030,
+                        "duration": 600000,
+                        "videoCodec": "hevc",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mov",
+                        "Part": [
+                            {
+                                "id": 110300,
+                                "key": "/library/parts/110300/1766660000/file.mov",
+                                "duration": 600000,
+                                "file": "/media/movies/Home Videos/Home Video 03.mov",
+                                "size": 900000000,
+                                "container": "mov",
+                                "Stream": [
+                                    {
+                                        "id": 5201,
+                                        "streamType": 1,
+                                        "codec": "hevc",
+                                        "index": 0,
+                                        "colorTrc": "arib-std-b67",
+                                        "displayTitle": "1080p HLG (HEVC Main 10)"
+                                    },
+                                    {
+                                        "id": 5202,
+                                        "streamType": 2,
+                                        "codec": "aac",
+                                        "index": 1,
+                                        "channels": 2,
+                                        "displayTitle": "Unknown (AAC Stereo)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "ratingKey": "1104",
+                "key": "/library/metadata/1104",
+                "guid": "com.plexapp.agents.imdb://tt0001104?lang=en",
+                "type": "movie",
+                "title": "Legacy Lighthouse",
+                "year": 1999,
+                "addedAt": 1700000300,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11040,
+                        "duration": 5400000,
+                        "videoCodec": "h264",
+                        "videoResolution": "sd",
+                        "audioCodec": "ac3",
+                        "audioChannels": 6,
+                        "container": "avi",
+                        "Part": [
+                            {
+                                "id": 110400,
+                                "key": "/library/parts/110400/1766660000/file.avi",
+                                "duration": 5400000,
+                                "file": "/media/movies/Legacy Lighthouse (1999)/Legacy Lighthouse (1999).avi",
+                                "size": 1400000000,
+                                "container": "avi",
+                                "Stream": [
+                                    {
+                                        "id": 5301,
+                                        "streamType": 1,
+                                        "codec": "h264",
+                                        "index": 0,
+                                        "displayTitle": "SD (H.264)"
+                                    },
+                                    {
+                                        "id": 5302,
+                                        "streamType": 2,
+                                        "default": true,
+                                        "codec": "ac3",
+                                        "index": 1,
+                                        "channels": 6,
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "displayTitle": "English (AC3 5.1)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "Genre": [
+                    {
+                        "tag": "Adventure"
+                    }
+                ]
+            }
+        ]
+    }
+}

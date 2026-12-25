@@ -16,7 +16,7 @@ export function ServerStatusSkeleton() {
 
 /**
  * "Online · 12 ms" or "Offline", with the reason on its own line below.
- * The parent should be a wrapping flex row so the reason takes the full width.
+ * The parent should be a wrapping flex row so the reason takes the full width (as its last line).
  */
 export default function ServerStatusBadge({
     status,
@@ -44,7 +44,7 @@ export default function ServerStatusBadge({
                     : 'Offline'}
             </Badge>
             {!status.online && status.error && (
-                <p className="basis-full text-xs text-destructive">
+                <p className="order-last basis-full text-xs text-destructive">
                     {status.error}
                 </p>
             )}

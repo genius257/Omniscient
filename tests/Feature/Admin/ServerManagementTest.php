@@ -52,6 +52,7 @@ describe('index', function () {
                     'typeLabel' => 'TV shows',
                     'syncEnabled' => false,
                     'minimumRole' => 'user',
+                    'lastSyncedAt' => null,
                 ])
                 ->has('minimumRoles', 3)
                 ->missing('statuses'),

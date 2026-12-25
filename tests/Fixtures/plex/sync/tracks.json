@@ -1,0 +1,102 @@
+{
+    "MediaContainer": {
+        "size": 2,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 3,
+        "librarySectionTitle": "Test Music",
+        "librarySectionUUID": "33333333-0000-4000-8000-000000000000",
+        "mediaTagPrefix": "/system/bundle/media/flags/",
+        "mediaTagVersion": 1766660000,
+        "totalSize": 2,
+        "offset": 0,
+        "viewGroup": "track",
+        "Metadata": [
+            {
+                "ratingKey": "3121",
+                "key": "/library/metadata/3121",
+                "parentRatingKey": "3111",
+                "grandparentRatingKey": "3101",
+                "guid": "plex://track/5f0000000000000000003121",
+                "parentGuid": "plex://album/5f0000000000000000003111",
+                "type": "track",
+                "title": "First Track",
+                "parentTitle": "Imaginary Tunes",
+                "grandparentTitle": "The Placeholder Band",
+                "index": 1,
+                "parentIndex": 1,
+                "duration": 200000,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 31210,
+                        "duration": 200000,
+                        "bitrate": 900,
+                        "audioChannels": 2,
+                        "audioCodec": "flac",
+                        "container": "flac",
+                        "Part": [
+                            {
+                                "id": 312100,
+                                "key": "/library/parts/312100/1766660000/file.flac",
+                                "duration": 200000,
+                                "file": "/media/music/The Placeholder Band/Imaginary Tunes (2020)/1-01 - First Track.flac",
+                                "size": 22000000,
+                                "container": "flac"
+                            }
+                        ]
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "mbid://00000000-0000-4000-8000-000000003121"
+                    }
+                ]
+            },
+            {
+                "ratingKey": "3122",
+                "key": "/library/metadata/3122",
+                "parentRatingKey": "3111",
+                "grandparentRatingKey": "3101",
+                "guid": "plex://track/5f0000000000000000003122",
+                "parentGuid": "plex://album/5f0000000000000000003111",
+                "type": "track",
+                "title": "Guest Spot",
+                "parentTitle": "Imaginary Tunes",
+                "grandparentTitle": "The Placeholder Band",
+                "index": 1,
+                "parentIndex": 2,
+                "duration": 200000,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 31220,
+                        "duration": 200000,
+                        "bitrate": 900,
+                        "audioChannels": 2,
+                        "audioCodec": "flac",
+                        "container": "flac",
+                        "Part": [
+                            {
+                                "id": 312200,
+                                "key": "/library/parts/312200/1766660000/file.flac",
+                                "duration": 200000,
+                                "file": "/media/music/The Placeholder Band/Imaginary Tunes (2020)/2-01 - Guest Spot.flac",
+                                "size": 22000000,
+                                "container": "flac"
+                            }
+                        ]
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "mbid://00000000-0000-4000-8000-000000003122"
+                    }
+                ],
+                "originalTitle": "A Guest Singer"
+            }
+        ]
+    }
+}

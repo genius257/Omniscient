@@ -1,0 +1,38 @@
+{
+    "MediaContainer": {
+        "size": 1,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 3,
+        "librarySectionTitle": "Test Music",
+        "librarySectionUUID": "33333333-0000-4000-8000-000000000000",
+        "mediaTagPrefix": "/system/bundle/media/flags/",
+        "mediaTagVersion": 1766660000,
+        "totalSize": 1,
+        "offset": 0,
+        "viewGroup": "artist",
+        "Metadata": [
+            {
+                "ratingKey": "3101",
+                "key": "/library/metadata/3101/children",
+                "guid": "plex://artist/5f0000000000000000003101",
+                "type": "artist",
+                "title": "The Placeholder Band",
+                "titleSort": "Placeholder Band",
+                "summary": "A synthetic band.",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Genre": [
+                    {
+                        "tag": "Rock"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "mbid://00000000-0000-4000-8000-000000003101"
+                    }
+                ]
+            }
+        ]
+    }
+}

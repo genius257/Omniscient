@@ -8,6 +8,7 @@ import { cn, toUrl } from '@/lib/utils';
 import { index as diagnosticsIndex } from '@/routes/admin/diagnostics';
 import { index as serversIndex } from '@/routes/admin/servers';
 import { edit as editSettings } from '@/routes/admin/settings';
+import { index as syncIndex } from '@/routes/admin/sync';
 import { index as usersIndex } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
@@ -23,6 +24,10 @@ const tabs: NavItem[] = [
     {
         title: 'Settings',
         href: editSettings(),
+    },
+    {
+        title: 'Sync',
+        href: syncIndex(),
     },
     {
         title: 'Diagnostics',
@@ -45,22 +50,52 @@ const statusMessages: Record<string, string> = {
     'server-removed': 'Server unlinked.',
     'libraries-refreshed': 'Libraries refreshed.',
     'library-updated': 'Library updated.',
+    'sync-started': 'Sync started.',
+    'sync-already-running': 'A sync is already running.',
+    'schedule-saved': 'Schedule saved.',
 };
 
 export default function AdminLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
-    useEffect(
-        () =>
-            router.on('success', (event) => {
-                const status = event.detail.page.props.status;
+    useEffect(() => {
+        // Partial reloads (polling, deferred props) keep the previous page's `status`: no toast for those.
+        const partialVisitIds = new Set<string>();
 
-                if (typeof status === 'string' && status in statusMessages) {
-                    toast.success(statusMessages[status]);
-                }
-            }),
-        [],
-    );
+        const removeStartListener = router.on('start', ({ detail }) => {
+            if (
+                detail.visit.only.length > 0 ||
+                detail.visit.except.length > 0
+            ) {
+                partialVisitIds.add(detail.visit.id);
+            }
+        });
+
+        const removeSuccessListener = router.on('success', ({ detail }) => {
+            if (
+                detail.visitId !== undefined &&
+                partialVisitIds.has(detail.visitId)
+            ) {
+                return;
+            }
+
+            const status = detail.page.props.status;
+
+            if (typeof status === 'string' && status in statusMessages) {
+                toast.success(statusMessages[status]);
+            }
+        });
+
+        const removeFinishListener = router.on('finish', ({ detail }) => {
+            partialVisitIds.delete(detail.visit.id);
+        });
+
+        return () => {
+            removeStartListener();
+            removeSuccessListener();
+            removeFinishListener();
+        };
+    }, []);
 
     return (
         <div className="px-4 py-6">

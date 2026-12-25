@@ -1,0 +1,231 @@
+{
+    "MediaContainer": {
+        "size": 4,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 1,
+        "librarySectionTitle": "Test Movies",
+        "librarySectionUUID": "11111111-0000-4000-8000-000000000000",
+        "mediaTagPrefix": "/system/bundle/media/flags/",
+        "mediaTagVersion": 1766660000,
+        "totalSize": 4,
+        "offset": 0,
+        "viewGroup": "movie",
+        "Metadata": [
+            {
+                "ratingKey": "1101",
+                "key": "/library/metadata/1101",
+                "guid": "plex://movie/5f0000000000000000001101",
+                "type": "movie",
+                "title": "The Synthetic Signal",
+                "titleSort": "Synthetic Signal",
+                "summary": "A courier carries a made-up message across an imaginary city.",
+                "year": "2001",
+                "contentRating": "PG-13",
+                "studio": "Imaginary Pictures",
+                "audienceRating": 8,
+                "thumb": "/library/metadata/1101/thumb/1766660000",
+                "art": "/library/metadata/1101/art/1766660000",
+                "duration": 7200000,
+                "originallyAvailableAt": "2001-05-04",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11010,
+                        "duration": 7200000,
+                        "bitrate": 18500,
+                        "width": 3840,
+                        "height": 2160,
+                        "audioChannels": 6,
+                        "audioCodec": "eac3",
+                        "videoCodec": "hevc",
+                        "videoResolution": "4k",
+                        "container": "mkv",
+                        "videoFrameRate": "24p",
+                        "videoProfile": "main 10",
+                        "optimizedForStreaming": 0,
+                        "Part": [
+                            {
+                                "id": 110100,
+                                "key": "/library/parts/110100/1766660000/file.mkv",
+                                "duration": 7200000,
+                                "file": "/media/movies/The Synthetic Signal (2001)/The Synthetic Signal (2001).mkv",
+                                "size": 17650000000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ],
+                "Genre": [
+                    {
+                        "tag": "Drama"
+                    },
+                    {
+                        "tag": "Thriller"
+                    }
+                ],
+                "Collection": [
+                    {
+                        "tag": "Signal Collection"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "imdb://tt0001101"
+                    },
+                    {
+                        "id": "tmdb://91101"
+                    }
+                ]
+            },
+            {
+                "ratingKey": 1102,
+                "key": "/library/metadata/1102",
+                "guid": "plex://movie/5f0000000000000000001102",
+                "type": "movie",
+                "title": "Fictional Harbor",
+                "titleSort": "Fictional Harbor",
+                "year": 2015,
+                "summary": "A synthetic summary.",
+                "audienceRating": "7.4",
+                "thumb": "/library/metadata/1102/thumb/1766660000",
+                "duration": 7100000,
+                "originallyAvailableAt": "2015-06-01",
+                "addedAt": "1700000100",
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11020,
+                        "duration": 7100000,
+                        "bitrate": 8500,
+                        "width": 1920,
+                        "height": 1080,
+                        "audioChannels": 2,
+                        "audioCodec": "aac",
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "container": "mp4",
+                        "Part": [
+                            {
+                                "id": 110200,
+                                "key": "/library/parts/110200/1766660000/file.mp4",
+                                "duration": 7100000,
+                                "file": "/media/movies/Fictional Harbor (2015)/Fictional Harbor (2015) - 1080p.mp4",
+                                "size": 7650000000,
+                                "container": "mp4"
+                            }
+                        ]
+                    },
+                    {
+                        "id": 11022,
+                        "duration": 7100000,
+                        "bitrate": 25000,
+                        "width": 3840,
+                        "height": 2160,
+                        "audioChannels": 8,
+                        "audioCodec": "truehd",
+                        "videoCodec": "hevc",
+                        "videoResolution": "4k",
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 110221,
+                                "key": "/library/parts/110221/1766660000/file.mkv",
+                                "duration": 3550000,
+                                "file": "/media/movies/Fictional Harbor (2015)/Fictional Harbor (2015) - 2160p - pt1.mkv",
+                                "size": 30000000000,
+                                "container": "mkv"
+                            },
+                            {
+                                "id": 110222,
+                                "key": "/library/parts/110222/1766660000/file.mkv",
+                                "duration": 3550000,
+                                "file": "/media/movies/Fictional Harbor (2015)/Fictional Harbor (2015) - 2160p - pt2.mkv",
+                                "size": 30000000000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ],
+                "Genre": [
+                    {
+                        "tag": "Drama"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "tmdb://91102"
+                    }
+                ]
+            },
+            {
+                "ratingKey": "1103",
+                "key": "/library/metadata/1103",
+                "guid": "local://1103",
+                "type": "movie",
+                "title": "Home Video 03",
+                "year": 2020,
+                "addedAt": 1700000200,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11030,
+                        "duration": 600000,
+                        "videoCodec": "hevc",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mov",
+                        "Part": [
+                            {
+                                "id": 110300,
+                                "key": "/library/parts/110300/1766660000/file.mov",
+                                "duration": 600000,
+                                "file": "/media/movies/Home Videos/Home Video 03.mov",
+                                "size": 900000000,
+                                "container": "mov"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "ratingKey": "1104",
+                "key": "/library/metadata/1104",
+                "guid": "com.plexapp.agents.imdb://tt0001104?lang=en",
+                "type": "movie",
+                "title": "Legacy Lighthouse",
+                "year": 1999,
+                "addedAt": 1700000300,
+                "updatedAt": 1766660000,
+                "Media": [
+                    {
+                        "id": 11040,
+                        "duration": 5400000,
+                        "videoCodec": "h264",
+                        "videoResolution": "sd",
+                        "audioCodec": "ac3",
+                        "audioChannels": 6,
+                        "container": "avi",
+                        "Part": [
+                            {
+                                "id": 110400,
+                                "key": "/library/parts/110400/1766660000/file.avi",
+                                "duration": 5400000,
+                                "file": "/media/movies/Legacy Lighthouse (1999)/Legacy Lighthouse (1999).avi",
+                                "size": 1400000000,
+                                "container": "avi"
+                            }
+                        ]
+                    }
+                ],
+                "Genre": [
+                    {
+                        "tag": "Adventure"
+                    }
+                ]
+            }
+        ]
+    }
+}

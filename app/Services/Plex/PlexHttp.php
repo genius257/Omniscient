@@ -25,6 +25,9 @@ class PlexHttp
     /** Total time for any other call. */
     public const int TIMEOUT = 10;
 
+    /** Total time for one sync request (a page of a large library or a batch of full items). */
+    public const int SYNC_TIMEOUT = 30;
+
     public const string PRODUCT = 'Omniscient';
 
     /** cURL error codes for TLS handshake and certificate failures. */

@@ -5,6 +5,7 @@ import ServerLibrariesTable from '@/components/admin/servers/server-libraries-ta
 import ServerStatusBadge, {
     ServerStatusSkeleton,
 } from '@/components/admin/servers/server-status-badge';
+import RelativeTime from '@/components/admin/sync/relative-time';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import type { LinkedServer, MinimumRole, Option, ServerStatus } from '@/types';
@@ -37,6 +38,16 @@ export default function ServerCard({ server, statuses, minimumRoles }: Props) {
                                 status={statuses?.[String(server.id)]}
                             />
                         </Deferred>
+                        <span className="text-xs text-muted-foreground">
+                            {server.lastSyncedAt === null ? (
+                                'Not synced yet'
+                            ) : (
+                                <>
+                                    Synced{' '}
+                                    <RelativeTime value={server.lastSyncedAt} />
+                                </>
+                            )}
+                        </span>
                     </div>
                     {details !== '' && (
                         <p className="text-sm text-muted-foreground">

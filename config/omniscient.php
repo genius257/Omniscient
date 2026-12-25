@@ -37,4 +37,19 @@ return [
 
     'default_timezone' => env('TZ', 'UTC'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sync
+    |--------------------------------------------------------------------------
+    |
+    | Items per library listing page and per media-details request. Lower them
+    | if a slow server times out during a sync; the schedule is set in Admin.
+    |
+    */
+
+    'sync' => [
+        'page_size' => (int) env('OMNISCIENT_SYNC_PAGE_SIZE', 500),
+        'details_batch_size' => (int) env('OMNISCIENT_SYNC_DETAILS_BATCH_SIZE', 50),
+    ],
+
 ];

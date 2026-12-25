@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import LibraryController from '@/actions/App/Http/Controllers/Admin/LibraryController';
 import MinimumRoleSelect from '@/components/admin/servers/minimum-role-select';
+import RelativeTime from '@/components/admin/sync/relative-time';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { LinkedLibrary, LinkedServer, MinimumRole, Option } from '@/types';
@@ -78,8 +79,26 @@ export default function ServerLibrariesTable({
                                 !library.syncEnabled && 'text-muted-foreground',
                             )}
                         >
-                            <td className="px-4 py-2 font-medium">
-                                {library.title}
+                            <td className="px-4 py-2">
+                                <div className="grid gap-0.5">
+                                    <span className="font-medium">
+                                        {library.title}
+                                    </span>
+                                    {library.lastSyncedAt !== null ? (
+                                        <span className="text-xs text-muted-foreground">
+                                            Synced{' '}
+                                            <RelativeTime
+                                                value={library.lastSyncedAt}
+                                            />
+                                        </span>
+                                    ) : (
+                                        library.syncEnabled && (
+                                            <span className="text-xs text-muted-foreground">
+                                                Not synced yet
+                                            </span>
+                                        )
+                                    )}
+                                </div>
                             </td>
                             <td className="px-4 py-2">{library.typeLabel}</td>
                             <td className="px-4 py-2">

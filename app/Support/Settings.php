@@ -99,6 +99,43 @@ class Settings
     }
 
     /**
+     * Allowed minutes between incremental syncs.
+     *
+     * @var list<int>
+     */
+    public const array SYNC_INTERVALS = [5, 15, 30, 60, 180, 360, 720, 1440];
+
+    /**
+     * Minutes between incremental syncs of every sync-enabled library.
+     */
+    public function syncIntervalMinutes(): int
+    {
+        $minutes = (int) ($this->get('sync_interval_minutes') ?? 15);
+
+        return in_array($minutes, self::SYNC_INTERVALS, true) ? $minutes : 15;
+    }
+
+    public function setSyncIntervalMinutes(int $minutes): void
+    {
+        $this->set('sync_interval_minutes', (string) $minutes);
+    }
+
+    /**
+     * Time of day ("HH:MM", install time zone) of the nightly full sync.
+     */
+    public function fullSyncTime(): string
+    {
+        $time = $this->get('full_sync_time') ?? '03:00';
+
+        return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) === 1 ? $time : '03:00';
+    }
+
+    public function setFullSyncTime(string $time): void
+    {
+        $this->set('full_sync_time', $time);
+    }
+
+    /**
      * This install's stable Plex client identifier (the X-Plex-Client-Identifier header), created on first use.
      */
     public function plexClientIdentifier(): string

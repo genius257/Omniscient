@@ -14,6 +14,7 @@ export type LinkedLibrary = {
     typeLabel: string;
     syncEnabled: boolean;
     minimumRole: MinimumRole;
+    lastSyncedAt: string | null;
 };
 
 export type LinkedServer = {
@@ -26,6 +27,7 @@ export type LinkedServer = {
     /** False when someone else shared the server with this account; null when unknown (manual link). */
     owned: boolean | null;
     lastSeenAt: string | null;
+    lastSyncedAt: string | null;
     libraries: LinkedLibrary[];
 };
 

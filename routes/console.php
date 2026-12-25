@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Decides each minute which libraries are due for an incremental or nightly full sync (settings: Admin › Sync).
+Schedule::command('omniscient:sync-scheduled')->everyMinute()->withoutOverlapping();

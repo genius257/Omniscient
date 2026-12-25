@@ -38,6 +38,11 @@ class ServerController extends Controller
                 'address' => $server->base_url,
                 'owned' => $server->owned,
                 'lastSeenAt' => $server->last_seen_at?->toIso8601String(),
+                // ISO 8601 strings in UTC sort like the moments they name.
+                'lastSyncedAt' => $server->libraries
+                    ->map(fn (Library $library): ?string => $library->last_synced_at?->toIso8601String())
+                    ->filter()
+                    ->max(),
                 'libraries' => $server->libraries->map(fn (Library $library): array => [
                     'id' => $library->id,
                     'title' => $library->title,
@@ -45,6 +50,7 @@ class ServerController extends Controller
                     'typeLabel' => $library->type->label(),
                     'syncEnabled' => $library->sync_enabled,
                     'minimumRole' => $library->minimum_role->value,
+                    'lastSyncedAt' => $library->last_synced_at?->toIso8601String(),
                 ])->all(),
             ])->all(),
             'statuses' => Inertia::defer(fn (): array => $this->statuses($servers)),

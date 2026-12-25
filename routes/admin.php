@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\LibraryController;
 use App\Http\Controllers\Admin\LinkServerController;
 use App\Http\Controllers\Admin\ServerController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SyncController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    Route::get('sync', [SyncController::class, 'index'])->name('sync.index');
+    Route::post('sync', [SyncController::class, 'store'])->name('sync.store');
+    Route::post('sync/libraries/{library}', [SyncController::class, 'storeLibrary'])->name('sync.libraries.store');
+    Route::put('sync/schedule', [SyncController::class, 'updateSchedule'])->name('sync.schedule.update');
 
     Route::get('diagnostics', [DiagnosticsController::class, 'index'])->name('diagnostics.index');
     Route::get('diagnostics/search', [DiagnosticsController::class, 'search'])->name('diagnostics.search');

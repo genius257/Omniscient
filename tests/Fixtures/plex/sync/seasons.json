@@ -1,0 +1,53 @@
+{
+    "MediaContainer": {
+        "size": 2,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 2,
+        "librarySectionTitle": "Test Shows",
+        "librarySectionUUID": "22222222-0000-4000-8000-000000000000",
+        "mediaTagPrefix": "/system/bundle/media/flags/",
+        "mediaTagVersion": 1766660000,
+        "totalSize": 2,
+        "offset": 0,
+        "viewGroup": "season",
+        "Metadata": [
+            {
+                "ratingKey": "2111",
+                "key": "/library/metadata/2111/children",
+                "parentRatingKey": "2101",
+                "guid": "plex://season/5f0000000000000000002111",
+                "parentGuid": "plex://show/5f0000000000000000002101",
+                "type": "season",
+                "title": "Season 1",
+                "parentTitle": "Quiet Orchard",
+                "index": 1,
+                "parentIndex": 1,
+                "leafCount": 2,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "Guid": [
+                    {
+                        "id": "tmdb://12111"
+                    },
+                    {
+                        "id": "tvdb://22111"
+                    }
+                ]
+            },
+            {
+                "ratingKey": "2112",
+                "key": "/library/metadata/2112/children",
+                "parentRatingKey": 2102,
+                "guid": "com.plexapp.agents.thetvdb://72102/1?lang=en",
+                "type": "season",
+                "title": "Season 1",
+                "parentTitle": "Old Agent Show",
+                "index": "1",
+                "leafCount": 1,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000
+            }
+        ]
+    }
+}
