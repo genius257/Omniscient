@@ -638,7 +638,7 @@ final class DemoCatalog
             'display_title' => $label,
             'extended_display_title' => "{$label} ({$codecName}".($profile !== null ? ' '.ucwords($profile) : '').')',
             'profile' => $profile,
-            'bitrate' => $bitrate - 1000,
+            'bitrate' => max($bitrate - 1000, intdiv($bitrate, 2)),
             'is_default' => true,
         ]);
 

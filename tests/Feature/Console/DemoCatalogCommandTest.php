@@ -38,7 +38,8 @@ test('fills two demo servers with movies, shows and music', function () {
         ->and(MediaItem::query()->where('type', MediaItemType::Artist)->where('title', '!=', 'Various Artists')->count())->toBe(3)
         ->and(MediaItem::query()->where('type', MediaItemType::Track)->count())->toBeGreaterThanOrEqual(8)
         ->and(MediaVersion::query()->count())->toBeGreaterThan(0)
-        ->and(MediaStream::query()->where('stream_type', 3)->count())->toBeGreaterThan(0);
+        ->and(MediaStream::query()->where('stream_type', 3)->count())->toBeGreaterThan(0)
+        ->and(MediaStream::query()->where('bitrate', '<', 0)->count())->toBe(0);
 
     $musicLibrary = $libraries->firstWhere('type', LibraryType::Music);
     expect($musicLibrary->item_counts['track'])->toBe(MediaItem::query()->where('library_id', $musicLibrary->id)->where('type', MediaItemType::Track)->count());
