@@ -42,7 +42,9 @@ return [
             // busy timeout makes a writer wait instead of failing with "database is locked". Transactions
             // take the write lock when they begin: a deferred one that reads first (the queue's job pickup
             // does) fails at once, without waiting, when another connection wrote in the meantime.
-            'busy_timeout' => env('DB_BUSY_TIMEOUT', 5000),
+            // Page views write too (sessions and cache are stored in the database), so the wait outlasts a
+            // large sync write or a migration on a big library (5 s did not), yet stays under nginx's 60 s.
+            'busy_timeout' => env('DB_BUSY_TIMEOUT', 30000),
             'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
             'synchronous' => env('DB_SYNCHRONOUS', 'normal'),
             'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
