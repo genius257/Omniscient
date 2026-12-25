@@ -1,4 +1,4 @@
-name: tests
+name: CI
 
 on:
   push:
@@ -43,6 +43,10 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+
+      # Wayfinder's typed route helpers are git-ignored; the Vite plugin only creates them during a build.
+      - name: Generate Wayfinder routes
+        run: php artisan wayfinder:generate --with-form
 
       - name: PHP code style (Pint)
         run: composer lint:check
