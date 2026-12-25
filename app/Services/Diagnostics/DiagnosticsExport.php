@@ -317,7 +317,7 @@ final class DiagnosticsExport
     {
         return [
             'path' => "/library/metadata/{$ratingKey}/children",
-            'query' => ['X-Plex-Container-Start' => 0, 'X-Plex-Container-Size' => $size],
+            'query' => ['includeGuids' => 1, 'X-Plex-Container-Start' => 0, 'X-Plex-Container-Size' => $size],
             'section' => $section,
         ];
     }

@@ -91,6 +91,17 @@ test('the page lists servers and libraries with anonymize on by default for vide
     );
 });
 
+test('children are requested with their external IDs', function () {
+    fakeAtticServer();
+
+    exportLibraries([$this->shows->id => true, $this->music->id => false])->assertOk();
+
+    $childRequests = Http::recorded(fn (Request $request) => str_contains($request->url(), '/children'));
+
+    expect($childRequests)->not->toBeEmpty();
+    $childRequests->each(fn (array $pair) => expect($pair[0]->url())->toContain('includeGuids=1'));
+});
+
 describe('search', function () {
     test('returns only items from the linked libraries', function () {
         Http::fake(['http://plex-attic.test:32400/hubs/search*' => PlexFixtures::response('search')]);
