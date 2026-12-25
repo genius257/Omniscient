@@ -1,0 +1,171 @@
+{
+    "MediaContainer": {
+        "size": 1,
+        "allowSync": true,
+        "identifier": "com.plexapp.plugins.library",
+        "librarySectionID": 1,
+        "librarySectionTitle": "Test Movies",
+        "librarySectionUUID": "11111111-1111-4111-8111-111111111111",
+        "mediaTagPrefix": "/system/bundle/media/flags/",
+        "mediaTagVersion": 1766660000,
+        "Metadata": [
+            {
+                "ratingKey": "101",
+                "key": "/library/metadata/101",
+                "guid": "plex://movie/5f0000000000000000000101",
+                "type": "movie",
+                "title": "The Synthetic Signal",
+                "titleSort": "The Synthetic Signal",
+                "summary": "A courier carries a message from 192.168.1.10 and fd00::10 via 192-168-1-10.00112233445566778899aabbccddeeff.plex.direct for Attic Server at plex-attic.test.",
+                "year": 2001,
+                "thumb": "/library/metadata/101/thumb/1766660000?X-Plex-Token=synthetic-account-token",
+                "art": "/library/metadata/101/art/1766660000",
+                "duration": 7200000,
+                "originallyAvailableAt": "2001-05-04",
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "viewCount": 3,
+                "lastViewedAt": 1766000000,
+                "Media": [
+                    {
+                        "id": 1010,
+                        "duration": 7200000,
+                        "bitrate": 8500,
+                        "width": 1920,
+                        "height": 1080,
+                        "aspectRatio": 1.78,
+                        "audioChannels": 6,
+                        "audioCodec": "eac3",
+                        "videoCodec": "hevc",
+                        "videoResolution": "1080",
+                        "container": "mkv",
+                        "videoFrameRate": "24p",
+                        "videoProfile": "main 10",
+                        "optimizedForStreaming": 0,
+                        "Part": [
+                            {
+                                "id": 10100,
+                                "key": "/library/parts/10100/1766660000/file.mkv",
+                                "duration": 7200000,
+                                "file": "/media/movies/The Synthetic Signal (2001)/The Synthetic Signal (2001).mkv",
+                                "size": 7650000000,
+                                "container": "mkv",
+                                "videoProfile": "main 10",
+                                "Stream": [
+                                    {
+                                        "id": 3001,
+                                        "streamType": 1,
+                                        "default": true,
+                                        "codec": "hevc",
+                                        "index": 0,
+                                        "bitrate": 8000,
+                                        "bitDepth": 10,
+                                        "colorPrimaries": "bt2020",
+                                        "colorTrc": "smpte2084",
+                                        "DOVIPresent": true,
+                                        "DOVIProfile": 8,
+                                        "DOVIBLCompatID": 1,
+                                        "height": 1080,
+                                        "width": 1920,
+                                        "displayTitle": "1080p HDR10 (HEVC Main 10)",
+                                        "extendedDisplayTitle": "1080p HDR10 (HEVC Main 10)"
+                                    },
+                                    {
+                                        "id": 3002,
+                                        "streamType": 2,
+                                        "selected": true,
+                                        "codec": "eac3",
+                                        "index": 1,
+                                        "channels": 6,
+                                        "language": "English",
+                                        "languageCode": "eng",
+                                        "languageTag": "en",
+                                        "title": "Placeholder Mix",
+                                        "displayTitle": "English (EAC3 5.1)",
+                                        "extendedDisplayTitle": "Placeholder Mix (English EAC3 5.1)"
+                                    },
+                                    {
+                                        "id": 3003,
+                                        "streamType": 3,
+                                        "key": "/library/streams/3003",
+                                        "codec": "srt",
+                                        "language": "English",
+                                        "languageCode": "eng",
+                                        "displayTitle": "English (SRT External)",
+                                        "extendedDisplayTitle": "English (SRT External)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "Genre": [
+                    {
+                        "tag": "Drama"
+                    }
+                ],
+                "Guid": [
+                    {
+                        "id": "imdb://tt0000101"
+                    },
+                    {
+                        "id": "tmdb://90101"
+                    },
+                    {
+                        "id": "tvdb://80101"
+                    }
+                ],
+                "slug": "the-synthetic-signal",
+                "studio": "Imaginary Pictures",
+                "librarySectionTitle": "Test Movies",
+                "librarySectionID": 1,
+                "librarySectionKey": "/library/sections/1",
+                "contentRating": "PG-13",
+                "tagline": "Every message finds its way.",
+                "rating": 7.1,
+                "audienceRating": 8.0,
+                "userRating": 9.0,
+                "lastRatedAt": 1766000000,
+                "viewOffset": 120000,
+                "skipCount": 1,
+                "source": "server://0a1b2c3d4e5f60718293a4b5c6d7e8f901234567/com.plexapp.plugins.library",
+                "username": "test-owner",
+                "email": "owner@example.test",
+                "Account": {
+                    "id": 1,
+                    "name": "test-owner"
+                },
+                "User": {
+                    "id": 1,
+                    "title": "test-owner"
+                },
+                "Director": [
+                    {
+                        "id": 11,
+                        "filter": "director=11",
+                        "tag": "Ada Placeholder",
+                        "tagKey": "5f00000000000000000000aa",
+                        "thumb": "https://metadata-static.plex.tv/people/placeholder-1.jpg"
+                    }
+                ],
+                "Role": [
+                    {
+                        "id": 21,
+                        "filter": "actor=21",
+                        "tag": "Bo Example",
+                        "tagKey": "5f00000000000000000000bb",
+                        "role": "The Courier",
+                        "thumb": "https://metadata-static.plex.tv/people/placeholder-2.jpg"
+                    }
+                ],
+                "Country": [
+                    {
+                        "id": 31,
+                        "filter": "country=31",
+                        "tag": "Testland"
+                    }
+                ]
+            }
+        ]
+    }
+}

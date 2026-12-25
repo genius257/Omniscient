@@ -1,0 +1,55 @@
+{
+    "MediaContainer": {
+        "size": 1,
+        "key": "212",
+        "grandparentTitle": "Quiet Orchard",
+        "parentTitle": "Season 2",
+        "parentIndex": 2,
+        "librarySectionID": 2,
+        "Metadata": [
+            {
+                "ratingKey": "223",
+                "key": "/library/metadata/223",
+                "parentRatingKey": "212",
+                "grandparentRatingKey": "201",
+                "guid": "plex://episode/5f0000000000000000000223",
+                "parentGuid": "plex://season/5f0000000000000000000212",
+                "grandparentGuid": "plex://show/5f0000000000000000000201",
+                "type": "episode",
+                "title": "Late Frost",
+                "grandparentTitle": "Quiet Orchard",
+                "parentTitle": "Season 2",
+                "index": 1,
+                "parentIndex": 2,
+                "year": 2019,
+                "duration": 2700000,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "viewCount": 1,
+                "viewOffset": 60000,
+                "lastViewedAt": 1766000000,
+                "Media": [
+                    {
+                        "id": 2230,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 22300,
+                                "key": "/library/parts/22300/1766660000/file.mkv",
+                                "file": "/media/tv/Quiet Orchard (2019)/Season 02/Quiet Orchard (2019) - S02E01 - Late Frost.mkv",
+                                "size": 1500000000,
+                                "duration": 2700000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

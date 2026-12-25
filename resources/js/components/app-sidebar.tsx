@@ -16,7 +16,7 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { home, login } from '@/routes';
 import { index as adminIndex } from '@/routes/admin';
-import { index as adminUsers } from '@/routes/admin/users';
+import { index as adminServers } from '@/routes/admin/servers';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
@@ -34,7 +34,7 @@ export function AppSidebar() {
     if (auth.isAdmin) {
         mainNavItems.push({
             title: 'Admin',
-            href: adminUsers(),
+            href: adminServers(),
             icon: ShieldCheck,
             isActive: isCurrentOrParentUrl(adminIndex()),
         });

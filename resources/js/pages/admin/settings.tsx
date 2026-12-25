@@ -4,7 +4,7 @@ import Heading from '@/components/heading';
 import PreferencesForm from '@/components/preferences-form';
 import AdminLayout from '@/layouts/admin/layout';
 import AppLayout from '@/layouts/app-layout';
-import { index as adminUsers } from '@/routes/admin/users';
+import { index as serversIndex } from '@/routes/admin/servers';
 import { edit } from '@/routes/admin/settings';
 import type { RegistrationMode } from '@/types';
 
@@ -59,7 +59,7 @@ AdminSettings.layout = [
         AppLayout,
         {
             breadcrumbs: [
-                { title: 'Admin', href: adminUsers() },
+                { title: 'Admin', href: serversIndex() },
                 { title: 'Settings', href: edit() },
             ],
         },

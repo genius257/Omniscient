@@ -34,10 +34,10 @@ test('users who are not admins get 403', function (string $method, string $uri) 
     $response->assertForbidden();
 })->with('admin routes');
 
-test('admin area opens on the users page', function () {
+test('admin area opens on the servers page', function () {
     $admin = User::factory()->admin()->create();
 
     $response = $this->actingAs($admin)->get(route('admin.index'));
 
-    $response->assertRedirect(route('admin.users.index'));
+    $response->assertRedirect(route('admin.servers.index'));
 });

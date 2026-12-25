@@ -1,0 +1,67 @@
+{
+    "MediaContainer": {
+        "size": 4,
+        "Hub": [
+            {
+                "hubIdentifier": "movie",
+                "title": "Movies",
+                "type": "movie",
+                "size": 2,
+                "more": false,
+                "Metadata": [
+                    {
+                        "ratingKey": "101",
+                        "key": "/library/metadata/101",
+                        "type": "movie",
+                        "title": "The Synthetic Signal",
+                        "year": 2001,
+                        "librarySectionID": 1,
+                        "librarySectionTitle": "Test Movies"
+                    },
+                    {
+                        "ratingKey": "901",
+                        "key": "/library/metadata/901",
+                        "type": "movie",
+                        "title": "The Synthetic Sequel",
+                        "year": 2004,
+                        "librarySectionID": 9,
+                        "librarySectionTitle": "Unlinked Movies"
+                    }
+                ]
+            },
+            {
+                "hubIdentifier": "episode",
+                "title": "Episodes",
+                "type": "episode",
+                "size": 1,
+                "more": false,
+                "Metadata": [
+                    {
+                        "ratingKey": "221",
+                        "key": "/library/metadata/221",
+                        "type": "episode",
+                        "title": "Pilot Light",
+                        "grandparentTitle": "Quiet Orchard",
+                        "year": 2019,
+                        "librarySectionID": 2
+                    }
+                ]
+            },
+            {
+                "hubIdentifier": "actor",
+                "title": "Actors",
+                "type": "actor",
+                "size": 1,
+                "more": false,
+                "Directory": [
+                    {
+                        "key": "/library/people/21",
+                        "type": "tag",
+                        "tag": "Bo Example",
+                        "librarySectionID": 1
+                    }
+                ]
+            }
+        ]
+    }
+}

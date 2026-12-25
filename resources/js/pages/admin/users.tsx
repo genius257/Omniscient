@@ -10,6 +10,7 @@ import TextLink from '@/components/text-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import AdminLayout from '@/layouts/admin/layout';
 import AppLayout from '@/layouts/app-layout';
+import { index as serversIndex } from '@/routes/admin/servers';
 import { edit as editSettings } from '@/routes/admin/settings';
 import { index } from '@/routes/admin/users';
 import type { AdminUser, PendingInvite, RegistrationMode, Role } from '@/types';
@@ -114,7 +115,7 @@ AdminUsers.layout = [
         AppLayout,
         {
             breadcrumbs: [
-                { title: 'Admin', href: index() },
+                { title: 'Admin', href: serversIndex() },
                 { title: 'Users', href: index() },
             ],
         },

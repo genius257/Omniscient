@@ -5,11 +5,17 @@ import { toast } from 'sonner';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
+import { index as diagnosticsIndex } from '@/routes/admin/diagnostics';
+import { index as serversIndex } from '@/routes/admin/servers';
 import { edit as editSettings } from '@/routes/admin/settings';
 import { index as usersIndex } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
 const tabs: NavItem[] = [
+    {
+        title: 'Servers',
+        href: serversIndex(),
+    },
     {
         title: 'Users',
         href: usersIndex(),
@@ -17,6 +23,10 @@ const tabs: NavItem[] = [
     {
         title: 'Settings',
         href: editSettings(),
+    },
+    {
+        title: 'Diagnostics',
+        href: diagnosticsIndex(),
     },
 ];
 
@@ -30,6 +40,11 @@ const statusMessages: Record<string, string> = {
     'user-removed': 'User removed.',
     'invite-revoked': 'Invite revoked.',
     'settings-saved': 'Settings saved.',
+    'server-linked': 'Server linked.',
+    'server-updated': 'Server updated.',
+    'server-removed': 'Server unlinked.',
+    'libraries-refreshed': 'Libraries refreshed.',
+    'library-updated': 'Library updated.',
 };
 
 export default function AdminLayout({ children }: PropsWithChildren) {

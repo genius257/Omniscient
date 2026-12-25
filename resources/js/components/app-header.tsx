@@ -40,7 +40,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { cn, toUrl } from '@/lib/utils';
 import { home, login } from '@/routes';
-import { index as adminUsers } from '@/routes/admin/users';
+import { index as adminServers } from '@/routes/admin/servers';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
@@ -67,7 +67,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     if (auth.isAdmin) {
         mainNavItems.push({
             title: 'Admin',
-            href: adminUsers(),
+            href: adminServers(),
             icon: ShieldCheck,
         });
     }

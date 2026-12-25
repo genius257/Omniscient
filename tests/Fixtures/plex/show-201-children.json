@@ -1,0 +1,40 @@
+{
+    "MediaContainer": {
+        "size": 2,
+        "key": "201",
+        "parentIndex": 1,
+        "parentTitle": "Quiet Orchard",
+        "parentYear": 2019,
+        "title1": "Test Shows",
+        "title2": "Quiet Orchard",
+        "librarySectionID": 2,
+        "librarySectionTitle": "Test Shows",
+        "librarySectionUUID": "22222222-2222-4222-8222-222222222222",
+        "Metadata": [
+            {
+                "ratingKey": "211",
+                "key": "/library/metadata/211/children",
+                "parentRatingKey": "201",
+                "guid": "plex://season/5f0000000000000000000211",
+                "parentGuid": "plex://show/5f0000000000000000000201",
+                "type": "season",
+                "title": "Season 1",
+                "index": 1,
+                "leafCount": 2,
+                "viewedLeafCount": 1
+            },
+            {
+                "ratingKey": "212",
+                "key": "/library/metadata/212/children",
+                "parentRatingKey": "201",
+                "guid": "plex://season/5f0000000000000000000212",
+                "parentGuid": "plex://show/5f0000000000000000000201",
+                "type": "season",
+                "title": "Season 2",
+                "index": 2,
+                "leafCount": 1,
+                "viewedLeafCount": 0
+            }
+        ]
+    }
+}

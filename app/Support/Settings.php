@@ -6,6 +6,7 @@ use App\Enums\RegistrationMode;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 
 /**
  * Typed access to Omniscient's runtime settings (the settings table).
@@ -95,6 +96,21 @@ class Settings
     public function setTimezone(string $timezone): void
     {
         $this->set('timezone', $timezone);
+    }
+
+    /**
+     * This install's stable Plex client identifier (the X-Plex-Client-Identifier header), created on first use.
+     */
+    public function plexClientIdentifier(): string
+    {
+        $identifier = $this->get('plex_client_identifier');
+
+        if ($identifier === null) {
+            $identifier = (string) Str::uuid();
+            $this->set('plex_client_identifier', $identifier);
+        }
+
+        return $identifier;
     }
 
     /**

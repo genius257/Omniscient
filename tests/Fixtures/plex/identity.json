@@ -1,0 +1,28 @@
+{
+    "MediaContainer": {
+        "size": 0,
+        "allowCameraUpload": false,
+        "allowSync": true,
+        "claimed": true,
+        "countryCode": "tl",
+        "friendlyName": "Attic Server",
+        "machineIdentifier": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+        "myPlex": true,
+        "myPlexMappingState": "mapped",
+        "myPlexSigninState": "ok",
+        "myPlexSubscription": false,
+        "myPlexUsername": "test-owner",
+        "platform": "Linux",
+        "platformVersion": "6.1.0",
+        "transcoderActiveVideoSessions": 0,
+        "updatedAt": 1766660000,
+        "version": "1.42.2.10156-f737b826c",
+        "Directory": [
+            {
+                "count": 1,
+                "key": "library",
+                "title": "library"
+            }
+        ]
+    }
+}

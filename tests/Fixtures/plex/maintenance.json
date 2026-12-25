@@ -1,0 +1,8 @@
+{
+    "Response": {
+        "code": 503,
+        "title": "Maintenance",
+        "state": "genericStartup",
+        "status": "Starting up"
+    }
+}

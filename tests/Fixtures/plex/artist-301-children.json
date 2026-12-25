@@ -1,0 +1,29 @@
+{
+    "MediaContainer": {
+        "size": 1,
+        "key": "301",
+        "parentTitle": "The Placeholder Band",
+        "title1": "Test Music",
+        "title2": "The Placeholder Band",
+        "librarySectionID": 3,
+        "Metadata": [
+            {
+                "ratingKey": "311",
+                "key": "/library/metadata/311/children",
+                "parentRatingKey": "301",
+                "guid": "plex://album/5f0000000000000000000311",
+                "parentGuid": "plex://artist/5f0000000000000000000301",
+                "type": "album",
+                "title": "Imaginary Tunes",
+                "parentTitle": "The Placeholder Band",
+                "year": 2020,
+                "leafCount": 2,
+                "Guid": [
+                    {
+                        "id": "mbid://00000000-0000-4000-8000-000000000311"
+                    }
+                ]
+            }
+        ]
+    }
+}

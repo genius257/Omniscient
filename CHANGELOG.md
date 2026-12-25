@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin area for users, invites and install settings (time zone, guest browsing, registration mode, TMDB API key).
 - `omniscient:reset-password` command to recover a locked-out account.
 - "Report a bug" and "Source on GitHub" links, and a bug report template on GitHub.
+- Link Plex servers from the admin area: sign in with Plex in a popup, pick a server and the address Omniscient should use (each address is tested from the Omniscient server), or enter a URL and token by hand. Tokens are stored encrypted.
+- Per-library settings on the Servers tab: choose which libraries Omniscient reads and the minimum role (guest, user or admin) that can see each one. Libraries added in Plex later stay off until an admin turns them on.
+- Diagnostics export in the admin area: a scrubbed JSON sample of chosen libraries, with optional anonymization, previewed before download and never sent anywhere.
 
 ### Changed
 

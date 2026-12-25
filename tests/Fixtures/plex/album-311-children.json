@@ -1,0 +1,85 @@
+{
+    "MediaContainer": {
+        "size": 2,
+        "key": "311",
+        "grandparentTitle": "The Placeholder Band",
+        "parentTitle": "Imaginary Tunes",
+        "parentYear": 2020,
+        "librarySectionID": 3,
+        "Metadata": [
+            {
+                "ratingKey": "321",
+                "key": "/library/metadata/321",
+                "parentRatingKey": "311",
+                "grandparentRatingKey": "301",
+                "guid": "plex://track/5f0000000000000000000321",
+                "parentGuid": "plex://album/5f0000000000000000000311",
+                "grandparentGuid": "plex://artist/5f0000000000000000000301",
+                "type": "track",
+                "title": "First Track",
+                "index": 1,
+                "parentIndex": 1,
+                "duration": 200000,
+                "viewCount": 5,
+                "skipCount": 1,
+                "Media": [
+                    {
+                        "id": 3210,
+                        "duration": 200000,
+                        "bitrate": 900,
+                        "audioChannels": 2,
+                        "audioCodec": "flac",
+                        "container": "flac",
+                        "Part": [
+                            {
+                                "id": 32100,
+                                "key": "/library/parts/32100/1766660000/file.flac",
+                                "file": "/media/music/The Placeholder Band/Imaginary Tunes (2020)/01 - First Track.flac",
+                                "size": 22000000,
+                                "duration": 200000,
+                                "container": "flac"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "ratingKey": "322",
+                "key": "/library/metadata/322",
+                "parentRatingKey": "311",
+                "grandparentRatingKey": "301",
+                "guid": "plex://track/5f0000000000000000000322",
+                "parentGuid": "plex://album/5f0000000000000000000311",
+                "grandparentGuid": "plex://artist/5f0000000000000000000301",
+                "type": "track",
+                "title": "Guest Spot",
+                "index": 2,
+                "parentIndex": 1,
+                "duration": 200000,
+                "viewCount": 5,
+                "skipCount": 1,
+                "Media": [
+                    {
+                        "id": 3220,
+                        "duration": 200000,
+                        "bitrate": 900,
+                        "audioChannels": 2,
+                        "audioCodec": "flac",
+                        "container": "flac",
+                        "Part": [
+                            {
+                                "id": 32200,
+                                "key": "/library/parts/32200/1766660000/file.flac",
+                                "file": "/media/music/The Placeholder Band/Imaginary Tunes (2020)/02 - Guest Spot.flac",
+                                "size": 22000000,
+                                "duration": 200000,
+                                "container": "flac"
+                            }
+                        ]
+                    }
+                ],
+                "originalTitle": "Featured Example"
+            }
+        ]
+    }
+}

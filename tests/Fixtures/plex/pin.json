@@ -1,0 +1,26 @@
+{
+    "id": 4242,
+    "code": "synthetic0pin0code0abcdef",
+    "product": "Omniscient",
+    "trusted": false,
+    "qr": "https://plex.tv/api/v2/pins/qr/synthetic0pin0code0abcdef",
+    "clientIdentifier": "synthetic-client-identifier",
+    "location": {
+        "code": "TL",
+        "european_union_member": false,
+        "continent_code": "TL",
+        "country": "Testland",
+        "city": "Test City",
+        "time_zone": "UTC",
+        "postal_code": "00000",
+        "in_privacy_restricted_country": false,
+        "in_privacy_restricted_region": false,
+        "subdivisions": "Test Region",
+        "coordinates": "0.0000, 0.0000"
+    },
+    "expiresIn": 1800,
+    "createdAt": "2026-12-25T12:00:00Z",
+    "expiresAt": "2026-12-25T12:30:00Z",
+    "authToken": null,
+    "newRegistration": null
+}

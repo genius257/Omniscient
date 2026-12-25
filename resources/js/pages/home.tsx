@@ -2,7 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { home } from '@/routes';
-import { index as adminUsers } from '@/routes/admin/users';
+import { index as adminServers } from '@/routes/admin/servers';
 
 export default function Home() {
     const { auth } = usePage().props;
@@ -20,7 +20,7 @@ export default function Home() {
                 </p>
                 {auth.isAdmin && (
                     <Button asChild variant="outline">
-                        <Link href={adminUsers()}>Go to the admin area</Link>
+                        <Link href={adminServers()}>Link a Plex server</Link>
                     </Button>
                 )}
             </div>

@@ -1,0 +1,106 @@
+[
+    {
+        "name": "Attic Server",
+        "product": "Plex Media Server",
+        "productVersion": "1.42.2.10156-f737b826c",
+        "platform": "Linux",
+        "platformVersion": "6.1.0",
+        "device": "Docker Container",
+        "clientIdentifier": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+        "createdAt": "2026-01-01T00:00:00Z",
+        "lastSeenAt": "2026-12-25T11:00:00Z",
+        "provides": "server",
+        "ownerId": null,
+        "sourceTitle": null,
+        "publicAddress": "203.0.113.7",
+        "accessToken": "synthetic-account-token",
+        "owned": true,
+        "home": false,
+        "synced": false,
+        "relay": true,
+        "presence": true,
+        "httpsRequired": false,
+        "publicAddressMatches": true,
+        "dnsRebindingProtection": false,
+        "natLoopbackSupported": false,
+        "connections": [
+            {
+                "protocol": "https",
+                "address": "203.0.113.7",
+                "port": 32400,
+                "uri": "https://203-0-113-7.00112233445566778899aabbccddeeff.plex.direct:32400",
+                "local": false,
+                "relay": false,
+                "IPv6": false
+            },
+            {
+                "protocol": "https",
+                "address": "192.168.1.10",
+                "port": 32400,
+                "uri": "https://192-168-1-10.00112233445566778899aabbccddeeff.plex.direct:32400",
+                "local": true,
+                "relay": false,
+                "IPv6": false
+            },
+            {
+                "protocol": "https",
+                "address": "198.51.100.20",
+                "port": 8443,
+                "uri": "https://198-51-100-20.00112233445566778899aabbccddeeff.plex.direct:8443",
+                "local": false,
+                "relay": true,
+                "IPv6": false
+            }
+        ]
+    },
+    {
+        "name": "Friend Server",
+        "product": "Plex Media Server",
+        "productVersion": "1.41.0.8992-8463ad060",
+        "platform": "Windows",
+        "platformVersion": "10.0",
+        "device": "PC",
+        "clientIdentifier": "fedcba9876543210fedcba9876543210fedcba98",
+        "createdAt": "2025-06-01T00:00:00Z",
+        "lastSeenAt": "2026-12-20T08:00:00Z",
+        "provides": "server",
+        "ownerId": 9999,
+        "sourceTitle": "friend-account",
+        "publicAddress": "198.51.100.30",
+        "accessToken": "synthetic-shared-token",
+        "owned": 0,
+        "home": 0,
+        "synced": 0,
+        "relay": 1,
+        "presence": 0,
+        "httpsRequired": 1,
+        "publicAddressMatches": 0,
+        "dnsRebindingProtection": 0,
+        "natLoopbackSupported": 0,
+        "connections": [
+            {
+                "protocol": "https",
+                "address": "198.51.100.30",
+                "port": 32400,
+                "uri": "https://198-51-100-30.00112233445566778899aabbccddeeff.plex.direct:32400",
+                "local": 0,
+                "relay": 0,
+                "IPv6": 0
+            }
+        ]
+    },
+    {
+        "name": "Living Room TV",
+        "product": "Plex for Android (TV)",
+        "productVersion": "10.0.0",
+        "platform": "Android",
+        "platformVersion": "12",
+        "device": "TV",
+        "clientIdentifier": "living-room-tv-0001",
+        "provides": "client,player,pubsub-player",
+        "accessToken": "synthetic-account-token",
+        "owned": true,
+        "presence": true,
+        "connections": []
+    }
+]

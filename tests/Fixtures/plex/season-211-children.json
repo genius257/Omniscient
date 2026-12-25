@@ -1,0 +1,100 @@
+{
+    "MediaContainer": {
+        "size": 2,
+        "key": "211",
+        "grandparentTitle": "Quiet Orchard",
+        "parentTitle": "Season 1",
+        "parentIndex": 1,
+        "title1": "Quiet Orchard",
+        "title2": "Season 1",
+        "librarySectionID": 2,
+        "Metadata": [
+            {
+                "ratingKey": "221",
+                "key": "/library/metadata/221",
+                "parentRatingKey": "211",
+                "grandparentRatingKey": "201",
+                "guid": "plex://episode/5f0000000000000000000221",
+                "parentGuid": "plex://season/5f0000000000000000000211",
+                "grandparentGuid": "plex://show/5f0000000000000000000201",
+                "type": "episode",
+                "title": "Pilot Light",
+                "grandparentTitle": "Quiet Orchard",
+                "parentTitle": "Season 1",
+                "index": 1,
+                "parentIndex": 1,
+                "year": 2019,
+                "duration": 2700000,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "viewCount": 1,
+                "viewOffset": 60000,
+                "lastViewedAt": 1766000000,
+                "Media": [
+                    {
+                        "id": 2210,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 22100,
+                                "key": "/library/parts/22100/1766660000/file.mkv",
+                                "file": "/media/tv/Quiet Orchard (2019)/Season 01/Quiet Orchard (2019) - S01E01 - Pilot Light.mkv",
+                                "size": 1500000000,
+                                "duration": 2700000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "ratingKey": "222",
+                "key": "/library/metadata/222",
+                "parentRatingKey": "211",
+                "grandparentRatingKey": "201",
+                "guid": "plex://episode/5f0000000000000000000222",
+                "parentGuid": "plex://season/5f0000000000000000000211",
+                "grandparentGuid": "plex://show/5f0000000000000000000201",
+                "type": "episode",
+                "title": "Second Bloom",
+                "grandparentTitle": "Quiet Orchard",
+                "parentTitle": "Season 1",
+                "index": 2,
+                "parentIndex": 1,
+                "year": 2019,
+                "duration": 2700000,
+                "addedAt": 1700000000,
+                "updatedAt": 1766660000,
+                "viewCount": 1,
+                "viewOffset": 60000,
+                "lastViewedAt": 1766000000,
+                "Media": [
+                    {
+                        "id": 2220,
+                        "duration": 2700000,
+                        "videoCodec": "h264",
+                        "videoResolution": "1080",
+                        "audioCodec": "aac",
+                        "audioChannels": 2,
+                        "container": "mkv",
+                        "Part": [
+                            {
+                                "id": 22200,
+                                "key": "/library/parts/22200/1766660000/file.mkv",
+                                "file": "/media/tv/Quiet Orchard (2019)/Season 01/Quiet Orchard (2019) - S01E02 - Second Bloom.mkv",
+                                "size": 1500000000,
+                                "duration": 2700000,
+                                "container": "mkv"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}
