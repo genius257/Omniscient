@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Item pages for movies, shows, seasons, episodes, artists, albums and tracks, with details, media info for every version and its streams, cast and crew, seasons, episodes or tracks, links to TMDB, TVDB, IMDb and MusicBrainz, and the other libraries and servers that hold the same item. File paths are shown to admins only.
 - Search across the libraries you can see, from the search field in the header or with Ctrl+K (⌘K on a Mac): quick results while you type, and a full results page with library and server filters.
 - `omniscient:demo-catalog` command that fills a database with a fictional catalog, to try Omniscient without a Plex server.
-- Actor, director and writer filters on movie, show and episode pages: add people by searching for them or from an item page; several people show only items with all of them.
+- Actor, director and writer filters on movie, show and episode pages: add people by searching for them or from an item page; several people show only items with all of them. The search lists only people in the items you see, with how many items each one leaves.
 - Studio filter for movies and shows, and record label filter for albums.
 - Item pages link their year, content rating, genres, studio, quality pills and cast and crew to the library, filtered by that value.
 - Admins see the folders of shows, seasons, artists and albums, with their file counts and sizes.

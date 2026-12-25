@@ -23,10 +23,11 @@ beforeEach(function () {
  * An item with cast and crew.
  *
  * @param  array<string, list<string>>  $people  kind => names
+ * @param  array<string, mixed>  $attributes
  */
-function peopleSuggestItem(Library $library, MediaItemType $type, array $people): MediaItem
+function peopleSuggestItem(Library $library, MediaItemType $type, array $people, array $attributes = []): MediaItem
 {
-    $item = MediaItem::factory()->for($library)->ofType($type)->create();
+    $item = MediaItem::factory()->for($library)->ofType($type)->create($attributes);
 
     foreach ($people as $kind => $names) {
         foreach ($names as $position => $name) {
@@ -93,6 +94,33 @@ test('lists at most eight people, most items first, then by name', function () {
     ]);
 });
 
+test('counts only the items the page lists and leaves out the people already picked', function (string $filters, array $people) {
+    peopleSuggestItem($this->movies, MediaItemType::Movie, ['actor' => ['Soren Ashcombe', 'Liesl Sorensen']], ['year' => 2001]);
+    peopleSuggestItem($this->movies, MediaItemType::Movie, ['actor' => ['Soren Ashcombe', 'Sorcha Vale']], ['year' => 2001]);
+    peopleSuggestItem($this->movies, MediaItemType::Movie, ['actor' => ['Liesl Sorensen', 'Sorcha Vale']], ['year' => 1999]);
+
+    $response = $this->actingAs($this->viewer)->getJson(route('people.suggest', peopleSuggestQuery(['q' => 'sor', 'library' => $this->movies->id, 'filters' => $filters])));
+
+    $response->assertOk()->assertExactJson(['people' => $people]);
+})->with([
+    'no filters' => ['', [['name' => 'Liesl Sorensen', 'count' => 2], ['name' => 'Sorcha Vale', 'count' => 2], ['name' => 'Soren Ashcombe', 'count' => 2]]],
+    'another filter' => ['year_min=2000&sort=year&page=3', [['name' => 'Soren Ashcombe', 'count' => 2], ['name' => 'Liesl Sorensen', 'count' => 1], ['name' => 'Sorcha Vale', 'count' => 1]]],
+    'a picked actor' => ['actor%5B%5D=Soren%20Ashcombe', [['name' => 'Liesl Sorensen', 'count' => 1], ['name' => 'Sorcha Vale', 'count' => 1]]],
+    'two picked actors' => ['actor%5B%5D=Soren%20Ashcombe&actor%5B%5D=Sorcha%20Vale', []],
+]);
+
+test('counts on the search page only the items matching its search text and filters', function () {
+    $shows = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
+    peopleSuggestItem($this->movies, MediaItemType::Movie, ['actor' => ['Soren Ashcombe']], ['title' => 'Harbor Lights', 'year' => 2001]);
+    peopleSuggestItem($this->movies, MediaItemType::Movie, ['actor' => ['Soren Ashcombe']], ['title' => 'Harbor Mist', 'year' => 1999]);
+    peopleSuggestItem($this->movies, MediaItemType::Movie, ['actor' => ['Soren Ashcombe']], ['title' => 'Quiet Field', 'year' => 2001]);
+    peopleSuggestItem($shows, MediaItemType::Show, ['actor' => ['Soren Ashcombe']], ['title' => 'Harbor Watch', 'year' => 2001]);
+
+    $response = $this->actingAs($this->viewer)->getJson(route('people.suggest', peopleSuggestQuery(['q' => 'soren', 'filters' => 'q=harbor&tab=movies&year_min=2000'])));
+
+    $response->assertOk()->assertExactJson(['people' => [['name' => 'Soren Ashcombe', 'count' => 1]]]);
+});
+
 test('finds nobody for fewer than two characters', function (string $text) {
     peopleSuggestItem($this->movies, MediaItemType::Movie, ['actor' => ['A']]);
 
@@ -154,6 +182,7 @@ test('rejects invalid parameters', function (array $query, string $field) {
     'missing text' => [['kind' => 'actor', 'type' => 'movie'], 'q'],
     'text over 100 characters' => [['kind' => 'actor', 'type' => 'movie', 'q' => str_repeat('a', 101)], 'q'],
     'library not a number' => [['kind' => 'actor', 'type' => 'movie', 'q' => 'soren', 'library' => 'movies'], 'library'],
+    'filters not a string' => [['kind' => 'actor', 'type' => 'movie', 'q' => 'soren', 'filters' => ['year_min' => '2000']], 'filters'],
 ]);
 
 test('accepts actors of shows', function () {

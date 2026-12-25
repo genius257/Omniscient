@@ -148,7 +148,11 @@ function HeroLine({
                     {part.map((segment, segmentIndex) => (
                         <Fragment key={`${segmentIndex}:${segment.label}`}>
                             {segmentIndex > 0 && ', '}
-                            <HeroTextLabel text={segment} />
+                            {/* A segment moves to the next line whole ("Added 2023-09-27" never breaks at a
+                                hyphen); only one longer than the line wraps inside. */}
+                            <span className="inline-block max-w-full">
+                                <HeroTextLabel text={segment} />
+                            </span>
                         </Fragment>
                     ))}
                 </Fragment>

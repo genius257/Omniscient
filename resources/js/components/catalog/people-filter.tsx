@@ -1,4 +1,4 @@
-import { useHttp } from '@inertiajs/react';
+import { useHttp, usePage } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type {
@@ -38,6 +38,7 @@ type SuggestQuery = {
     type: string;
     q: string;
     library?: number;
+    filters: string;
 };
 
 /**
@@ -61,7 +62,8 @@ export function PeopleFilter({
     filter: PeopleFilterDefinition;
     scope: PeopleSearchScope;
 }) {
-    const { navigate } = useCatalogNavigation();
+    const { navigate, pendingParams } = useCatalogNavigation();
+    const pageUrl = usePage().url;
     const [query, setQuery] = useState('');
     const [matches, setMatches] = useState<PersonSuggestion[] | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -73,6 +75,7 @@ export function PeopleFilter({
         kind: filter.key,
         type: scope.type,
         q: '',
+        filters: '',
     });
     const { cancel } = suggestRequest;
 
@@ -121,12 +124,21 @@ export function PeopleFilter({
             }
         };
 
+        // The page's own query (or the visit in flight): its filters, and on the search page its search text,
+        // narrow the counts to the items listed, so a picked person never leaves the list empty.
+        const pageParams = new URLSearchParams(
+            pendingParams ??
+                new URL(pageUrl, window.location.origin).searchParams,
+        );
+        pageParams.delete('page');
+
         cancel();
         suggestRequest.transform(() => ({
             kind: filter.key,
             type: scope.type,
             q: value,
             ...(scope.library === null ? {} : { library: scope.library }),
+            filters: pageParams.toString(),
         }));
         suggestRequest
             .get(suggest.url(), {

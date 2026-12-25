@@ -2,12 +2,13 @@
 
 namespace App\Services\Catalog;
 
-use App\Enums\MediaItemType;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
  * People search for the person filters (actor, director, writer): the people of one kind whose name contains
- * the typed text, with how many items of the tab's type they are credited on.
+ * the typed text, with how many of the listed items they are credited on, so picking one lists exactly that
+ * many items.
  */
 final class PeopleSuggestions
 {
@@ -18,20 +19,20 @@ final class PeopleSuggestions
     /**
      * At most eight people, most items first, then by name.
      *
-     * @param  list<int>  $libraryIds
+     * @param  Builder  $items  the items the page lists: its scope with every active filter applied
+     * @param  list<string>  $picked  the people of this kind already picked, left out
      * @return list<array{name: string, count: int}>
      */
-    public function find(array $libraryIds, MediaItemType $type, string $kind, string $text): array
+    public function find(Builder $items, string $kind, string $text, array $picked = []): array
     {
-        if (mb_strlen($text) < self::MIN_LENGTH || $libraryIds === []) {
+        if (mb_strlen($text) < self::MIN_LENGTH) {
             return [];
         }
 
         $query = DB::table('media_item_people as p')
-            ->join('media_items', 'media_items.id', '=', 'p.media_item_id')
             ->where('p.kind', $kind)
-            ->whereIn('media_items.library_id', $libraryIds)
-            ->where('media_items.type', $type->value);
+            ->whereIn('p.media_item_id', $items->select('media_items.id'))
+            ->whereNotIn('p.name', $picked);
 
         TextMatch::where($query, 'p.name', TextMatch::contains($text));
 
