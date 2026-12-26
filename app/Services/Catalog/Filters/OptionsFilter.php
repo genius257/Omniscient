@@ -30,7 +30,9 @@ abstract class OptionsFilter extends Filter
     }
 
     /**
-     * @return array{options: list<array{value: string, label: string, count: int}>}
+     * Options with a count (or selected), sorted. A pinned option (see pinned()) carries `pinned: true`.
+     *
+     * @return array{options: list<array{value: string, label: string, count: int, pinned?: true}>}
      */
     public function facet(Builder $items, mixed $value, array $values): array
     {
@@ -56,7 +58,7 @@ abstract class OptionsFilter extends Filter
             }
         }
 
-        return ['options' => $shown];
+        return ['options' => array_map(fn (array $option): array => $this->pinned($option['value']) ? [...$option, 'pinned' => true] : $option, $shown)];
     }
 
     public function parameters(mixed $value): array
@@ -85,6 +87,14 @@ abstract class OptionsFilter extends Filter
      * @return array<array-key, array{label: string, count: int}>
      */
     abstract protected function options(Builder $items, array $values): array;
+
+    /**
+     * Whether a value is a special option the filter panel always shows above the others (sort() lists these first).
+     */
+    protected function pinned(string $value): bool
+    {
+        return false;
+    }
 
     /**
      * Whether a URL value can be a value of this filter at all.

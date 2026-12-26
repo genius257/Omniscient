@@ -7,6 +7,7 @@ import {
 } from '@/components/catalog/catalog-url';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import type {
     DateRangeFilterDefinition,
     FacetOption,
@@ -49,11 +50,14 @@ function CheckboxRow({
     count,
     checked,
     onCheckedChange,
+    muted = false,
 }: {
     label: string;
     count: number | null;
     checked: boolean;
     onCheckedChange: (checked: boolean) => void;
+    /** A dimmer label while unchecked (pinned special options). */
+    muted?: boolean;
 }) {
     return (
         <label className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-1 text-sm hover:bg-accent/50">
@@ -61,7 +65,13 @@ function CheckboxRow({
                 checked={checked}
                 onCheckedChange={(state) => onCheckedChange(state === true)}
             />
-            <span className="min-w-0 flex-1 truncate" title={label}>
+            <span
+                className={cn(
+                    'min-w-0 flex-1 truncate',
+                    muted && !checked && 'opacity-[0.72]',
+                )}
+                title={label}
+            >
                 {label}
             </span>
             {count !== null && <CountLabel count={count} />}
@@ -70,8 +80,9 @@ function CheckboxRow({
 }
 
 /**
- * Checkbox rows "label ... count". Values selected when the list first showed stay on top; values checked
- * afterwards keep their place so the list does not jump under the pointer.
+ * Checkbox rows "label ... count". Pinned options (see FacetOption) come first in a dimmer label, above a thin
+ * line, and never fold away or drop out of a search. Of the rest, values selected when the list first showed stay
+ * on top; values checked afterwards keep their place so the list does not jump under the pointer.
  */
 export function OptionsFilter({
     filter,
@@ -81,7 +92,7 @@ export function OptionsFilter({
     facet: OptionsFacet | undefined;
 }) {
     const { navigate } = useCatalogNavigation();
-    const [pinned] = useState(() => new Set(filter.selected));
+    const [initiallySelected] = useState(() => new Set(filter.selected));
     const [isExpanded, setExpanded] = useState(false);
     const [term, setTerm] = useState('');
     const selected = new Set(filter.selected);
@@ -93,9 +104,11 @@ export function OptionsFilter({
         .filter((value) => !known.has(value))
         .map((value) => ({ value, label: value, count: 0 }));
     const all = [...missing, ...options];
+    const pinned = all.filter((option) => option.pinned);
+    const rest = all.filter((option) => !option.pinned);
     const ordered = [
-        ...all.filter((option) => pinned.has(option.value)),
-        ...all.filter((option) => !pinned.has(option.value)),
+        ...rest.filter((option) => initiallySelected.has(option.value)),
+        ...rest.filter((option) => !initiallySelected.has(option.value)),
     ];
 
     const needle = term.trim().toLocaleLowerCase();
@@ -143,6 +156,21 @@ export function OptionsFilter({
                     aria-label={`Find ${filter.label}`}
                     className="mb-1.5 h-8"
                 />
+            )}
+
+            {pinned.map((option) => (
+                <CheckboxRow
+                    key={option.value}
+                    label={option.label}
+                    count={option.count}
+                    checked={selected.has(option.value)}
+                    onCheckedChange={(checked) => toggle(option.value, checked)}
+                    muted
+                />
+            ))}
+
+            {pinned.length > 0 && ordered.length > 0 && (
+                <div className="mx-1 my-1 h-px bg-border" aria-hidden />
             )}
 
             {visible.map((option) => (

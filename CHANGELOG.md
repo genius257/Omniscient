@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Item pages link their year, content rating, genres, studio, quality pills and cast and crew to the library, filtered by that value.
 - Admins see the folders of shows, seasons, artists and albums, with their file counts and sizes.
 - Files filter on movie and episode pages, to find items with several versions or items split into parts.
-- Audio and subtitle language filters also find streams with an unknown language and items with no audio or no subtitles.
+- Audio and subtitle language filters also find streams with an unknown language and items with no audio or no subtitles; these two options always show at the top of the list.
 - Sort by size and a Size column on the show, artist, album and track tabs; a show, artist or album counts all its files. Sizes appear after the next sync.
 - Cast and crew show their photos from Plex, served and cached by Omniscient like posters.
 - Track pages show a Tags card (album artist, release type, genres, styles, moods, record label, Last.fm listeners) and an Audio card (codec, sample rate, bit depth, bitrate, channels, loudness, ReplayGain).

@@ -6,9 +6,9 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 
 /**
- * Stream languages by ISO code, labelled with the language name the server gives (else the code), followed by
- * two options of their own: `unknown`, a stream of this type without a language, and `none`, no stream of this
- * type at all. Plex leaves the language out of untagged streams (the sync stores null), and some files carry the
+ * Stream languages by ISO code, labelled with the language name the server gives (else the code), after two
+ * pinned options of their own: `unknown`, a stream of this type without a language, and `none`, no stream of
+ * this type at all. Plex leaves the language out of untagged streams (the sync stores null), and some files carry the
  * ISO code `und` (undetermined); both count as unknown.
  *
  * `none` cannot hold for the same stream as a partner filter: while the partner is active it matches nothing.
@@ -105,15 +105,21 @@ final class LanguageFilter extends StreamOptionsFilter
         };
     }
 
+    protected function pinned(string $value): bool
+    {
+        return $value === self::UNKNOWN || $value === self::NONE;
+    }
+
     /**
-     * Languages by count, then the unknown language, then none.
+     * The unknown language and none first (pinned, so the 200-option cap never drops them), then languages by
+     * count.
      */
     protected function sort(array $options): array
     {
         $special = [self::UNKNOWN, self::NONE];
         $languages = parent::sort(array_values(array_filter($options, fn (array $option): bool => ! in_array($option['value'], $special, true))));
 
-        return [...$languages, ...self::inOrder(array_values(array_filter($options, fn (array $option): bool => in_array($option['value'], $special, true))), $special)];
+        return [...self::inOrder(array_values(array_filter($options, fn (array $option): bool => in_array($option['value'], $special, true))), $special), ...$languages];
     }
 
     /**

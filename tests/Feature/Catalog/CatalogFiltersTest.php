@@ -289,7 +289,7 @@ test('filters by an unknown language and by having no stream of a kind', functio
     'no subtitles or a language with a source' => ['subtitle_language[]=none&subtitle_language[]=eng&subtitle_source[]=external', ['Cedar Lane']],
 ]);
 
-test('lists the unknown language and no streams after the languages, with counts', function () {
+test('lists the unknown language and no streams first and pinned, with counts', function () {
     $library = Library::factory()->for($this->server)->create();
     catalogFilterLanguageMovies($library);
 
@@ -298,15 +298,15 @@ test('lists the unknown language and no streams after the languages, with counts
 
     $all->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
         ->where('facets.audio_language.options', [
+            ['value' => 'unknown', 'label' => 'Unknown language', 'count' => 2, 'pinned' => true],
+            ['value' => 'none', 'label' => 'No audio', 'count' => 1, 'pinned' => true],
             ['value' => 'eng', 'label' => 'eng', 'count' => 1],
             ['value' => 'fra', 'label' => 'fra', 'count' => 1],
-            ['value' => 'unknown', 'label' => 'Unknown language', 'count' => 2],
-            ['value' => 'none', 'label' => 'No audio', 'count' => 1],
         ])
         ->where('facets.subtitle_language.options', [
+            ['value' => 'unknown', 'label' => 'Unknown language', 'count' => 1, 'pinned' => true],
+            ['value' => 'none', 'label' => 'No subtitles', 'count' => 2, 'pinned' => true],
             ['value' => 'eng', 'label' => 'eng', 'count' => 1],
-            ['value' => 'unknown', 'label' => 'Unknown language', 'count' => 1],
-            ['value' => 'none', 'label' => 'No subtitles', 'count' => 2],
         ])));
     $external->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
         ->where('facets.subtitle_language.options', [['value' => 'eng', 'label' => 'eng', 'count' => 1]])));

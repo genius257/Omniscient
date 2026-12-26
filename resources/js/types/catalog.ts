@@ -101,6 +101,8 @@ export type FacetOption = {
     value: string;
     label: string;
     count: number;
+    /** A special option ("Unknown language", "No audio") shown above the others, never folded away. */
+    pinned?: true;
 };
 
 export type OptionsFacet = { options: FacetOption[] };
