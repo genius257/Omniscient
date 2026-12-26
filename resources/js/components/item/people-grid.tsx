@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FilterLink } from '@/components/item/filter-link';
 import { cn } from '@/lib/utils';
 import type { CastMember, CrewMember } from '@/types/item';
@@ -11,15 +12,16 @@ type Person = {
     key: string;
     name: string;
     initials: string;
+    photoUrl: string | null;
     credit: string | null;
     href: string | null;
     tooltip: string | null;
 };
 
 /**
- * Cast first, then crew: each person as a circle with their initials, the name and the role or job. A person
- * with an `href` links to the library filtered by them; on hover the entry gets a soft background and the
- * name is underlined.
+ * Cast first, then crew: each person as a circle with their photo or initials, the name and the role or
+ * job. A person with an `href` links to the library filtered by them; on hover the entry gets a soft
+ * background and the name is underlined.
  */
 export function PeopleGrid({ cast, crew }: Props) {
     const people: Person[] = [
@@ -27,6 +29,7 @@ export function PeopleGrid({ cast, crew }: Props) {
             key: `cast:${index}:${member.name}`,
             name: member.name,
             initials: member.initials,
+            photoUrl: member.photoUrl,
             credit: member.role,
             href: member.href,
             tooltip: member.tooltip,
@@ -35,6 +38,7 @@ export function PeopleGrid({ cast, crew }: Props) {
             key: `crew:${index}:${member.name}`,
             name: member.name,
             initials: member.initials,
+            photoUrl: member.photoUrl,
             credit: member.job,
             href: member.href,
             tooltip: member.tooltip,
@@ -67,7 +71,7 @@ export function PeopleGrid({ cast, crew }: Props) {
 }
 
 /**
- * The initials circle, the name and the credit. Plain entries show a truncated name or credit in full as a
+ * The avatar circle, the name and the credit. Plain entries show a truncated name or credit in full as a
  * native title; linked entries leave that to their tooltip, which names the person, so two tooltips never
  * show at once.
  */
@@ -76,12 +80,7 @@ function PersonDetails({ person }: { person: Person }) {
 
     return (
         <>
-            <span
-                aria-hidden
-                className="grid size-11 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold"
-            >
-                {person.initials}
-            </span>
+            <Avatar initials={person.initials} photoUrl={person.photoUrl} />
             <div className="min-w-0">
                 <div
                     className={cn(
@@ -102,5 +101,38 @@ function PersonDetails({ person }: { person: Person }) {
                 )}
             </div>
         </>
+    );
+}
+
+/**
+ * The person's photo in a circle, over their initials: the initials show while the photo loads and stay when
+ * there is no photo or it fails to load. Decorative, as the name is next to it.
+ */
+function Avatar({
+    initials,
+    photoUrl,
+}: {
+    initials: string;
+    photoUrl: string | null;
+}) {
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+    return (
+        <span
+            aria-hidden
+            className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold"
+        >
+            {initials}
+            {photoUrl !== null && failedUrl !== photoUrl && (
+                <img
+                    src={photoUrl}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => setFailedUrl(photoUrl)}
+                    className="absolute inset-0 size-full object-cover"
+                />
+            )}
+        </span>
     );
 }

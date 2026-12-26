@@ -7,6 +7,7 @@ use App\Enums\MediaServerType;
 use App\Enums\MinimumRole;
 use App\Models\Library;
 use App\Models\MediaServer;
+use App\Services\Sync\TotalSizes;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\Date;
@@ -131,6 +132,7 @@ final class DemoCatalog
         $this->spread($artists, fn (Library $library) => $this->artist($library), $libraries[0]['music'], $libraries[1]['music']);
         $this->compilations($libraries[0]['music']);
         $this->flush(force: true);
+        $this->say('Adding up file sizes');
 
         foreach ($libraries as $byType) {
             foreach ($byType as $library) {
@@ -179,8 +181,12 @@ final class DemoCatalog
         return $library;
     }
 
+    /**
+     * Add up the file sizes as a sync does and record the library as synced.
+     */
     private function finish(Library $library): void
     {
+        (new TotalSizes)->refresh($library);
         $counts = [];
 
         foreach (DB::table('media_items')->where('library_id', $library->id)->groupBy('type')->select('type')->selectRaw('count(*) as aggregate')->get() as $row) {
@@ -686,6 +692,21 @@ final class DemoCatalog
                 'extended_display_title' => "Director's Commentary (English AC3 Stereo)",
                 'bitrate' => 192,
             ]);
+        }
+
+        // A few files carry a track without a language tag (Plex then sends no language at all).
+        if ($this->words->chance(0.03)) {
+            $this->stream($versionId, 2, [
+                'codec' => 'ac3',
+                'channels' => 2,
+                'display_title' => 'Unknown (AC3 Stereo)',
+                'extended_display_title' => 'Unknown (AC3 Stereo)',
+                'bitrate' => 192,
+            ]);
+        }
+
+        if ($this->words->chance(0.05)) {
+            $this->stream($versionId, 3, ['codec' => 'srt', 'display_title' => 'Unknown (SRT External)', 'extended_display_title' => 'Unknown', 'is_external' => true]);
         }
 
         $subtitles = $this->words->int(0, $movie ? 6 : 3);

@@ -4,6 +4,7 @@ use App\Enums\LibraryType;
 use App\Enums\MediaItemType;
 use App\Models\Library;
 use App\Models\MediaItem;
+use App\Models\MediaPart;
 use App\Models\MediaServer;
 use App\Models\MediaStream;
 use App\Models\MediaVersion;
@@ -43,6 +44,20 @@ test('fills two demo servers with movies, shows and music', function () {
 
     $musicLibrary = $libraries->firstWhere('type', LibraryType::Music);
     expect($musicLibrary->item_counts['track'])->toBe(MediaItem::query()->where('library_id', $musicLibrary->id)->where('type', MediaItemType::Track)->count());
+});
+
+test('adds up the file sizes of every item as a sync does', function () {
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 5, '--shows' => 2, '--artists' => 2])->assertSuccessful();
+
+    $show = MediaItem::query()->where('type', MediaItemType::Show)->firstOrFail();
+    $artist = MediaItem::query()->where('type', MediaItemType::Artist)->where('title', '!=', 'Various Artists')->firstOrFail();
+    $filesOf = fn (MediaItem $parent, MediaItemType $type): int => (int) MediaPart::query()
+        ->whereIn('media_item_id', MediaItem::query()->where('library_id', $parent->library_id)->where('type', $type)->where('grandparent_rating_key', $parent->rating_key)->select('id'))
+        ->sum('size');
+
+    expect(MediaItem::query()->whereIn('type', [MediaItemType::Movie, MediaItemType::Episode, MediaItemType::Track])->whereNull('total_size')->exists())->toBeFalse()
+        ->and($show->total_size)->toBe($filesOf($show, MediaItemType::Episode))
+        ->and($artist->total_size)->toBe($filesOf($artist, MediaItemType::Track));
 });
 
 test('refuses to add a second demo catalog unless asked to replace it', function () {

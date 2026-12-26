@@ -4,21 +4,27 @@ namespace App\Services\Artwork;
 
 use App\Contracts\MediaServerException;
 use App\Models\MediaItem;
+use App\Models\MediaItemPerson;
+use App\Models\MediaServer;
 use App\Services\Plex\PlexArtwork;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Item artwork cached on the local disk (storage/, which is /config/storage in the container) under
- * artwork/{server id}/{sha1 of "path|kind|width"}.{jpg|png|webp}. A miss fetches the image from the item's
- * server. Plex puts a timestamp in artwork paths, so changed artwork gets a new file. Nothing removes old
- * files yet.
+ * Item artwork and cast and crew photos cached on the local disk (storage/, which is /config/storage in the
+ * container) under artwork/{server id}/{sha1 of "path|kind|width"}.{jpg|png|webp}; photos use the kind
+ * "person". A miss fetches the image from the server. Plex puts a timestamp in artwork paths, so changed
+ * artwork gets a new file; a person's photo is keyed by its URL alone, so the same person on many items
+ * shares one file. Nothing removes old files yet.
  */
 class ArtworkCache
 {
     /** Largest image accepted from a server, in bytes. */
     public const int MAX_BYTES = 10 * 1024 * 1024;
+
+    /** Width and height of a person's photo: twice the 44 px avatar circle, rounded up, for sharp screens. */
+    public const int PERSON_SIZE = 96;
 
     /**
      * Accepted content types and the extension each is cached under.
@@ -47,7 +53,26 @@ class ArtworkCache
 
         $base = 'artwork/'.$item->library->media_server_id.'/'.sha1("{$path}|{$kind->value}|{$width}");
 
-        return $this->cached($base) ?? $this->fetch($item, $path, $kind, $width, $base);
+        return $this->cached($base) ?? $this->fetch($item->library->mediaServer, $path, $width, $kind->height($width), $base);
+    }
+
+    /**
+     * A cast or crew member's photo, scaled to cover a PERSON_SIZE square, or null when the person has none or the server
+     * did not return a usable image. The photo is usually a URL on Plex's metadata servers; the item's own
+     * server fetches it, so the browser and Omniscient only ever talk to that server.
+     */
+    public function personPhoto(MediaItemPerson $person): ?ArtworkImage
+    {
+        $thumb = $person->thumb;
+
+        if ($thumb === null || $thumb === '') {
+            return null;
+        }
+
+        $library = $person->mediaItem->library;
+        $base = 'artwork/'.$library->media_server_id.'/'.sha1("{$thumb}|person|".self::PERSON_SIZE);
+
+        return $this->cached($base) ?? $this->fetch($library->mediaServer, $thumb, self::PERSON_SIZE, self::PERSON_SIZE, $base);
     }
 
     private function cached(string $base): ?ArtworkImage
@@ -64,12 +89,10 @@ class ArtworkCache
         return null;
     }
 
-    private function fetch(MediaItem $item, string $path, ArtworkKind $kind, int $width, string $base): ?ArtworkImage
+    private function fetch(MediaServer $server, string $path, int $width, int $height, string $base): ?ArtworkImage
     {
-        $server = $item->library->mediaServer;
-
         try {
-            $response = $this->plex->transcode($server->base_url, $server->access_token, $path, $width, $kind->height($width));
+            $response = $this->plex->transcode($server->base_url, $server->access_token, $path, $width, $height);
         } catch (MediaServerException) {
             return null;
         }

@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Date;
  * @property SyncTrigger $trigger
  * @property SyncStatus $status
  * @property SyncPhase|null $phase
- * @property array<string, mixed>|null $cursor listing: {type, offset}; details and sweep: {after} (last media item id read); always {step}, the number of the next step (RunSyncStep)
+ * @property array<string, mixed>|null $cursor listing: {type, offset}; details and sweep: {after} (last media item id read); finish: {after_key} (last rating key whose size total was refreshed); always {step}, the number of the next step (RunSyncStep)
  * @property int $progress_current
  * @property int|null $progress_total
  * @property int $items_added
@@ -93,7 +93,7 @@ class SyncRun extends Model
             SyncPhase::Listing => 'Listing '.strtolower(MediaItemType::tryFrom($this->cursorString('type') ?? '')?->pluralLabel() ?? 'items'),
             SyncPhase::Details => 'Reading media details',
             SyncPhase::Sweep => 'Removing deleted items',
-            SyncPhase::Finish => 'Finishing',
+            SyncPhase::Finish => 'Adding up file sizes',
             null => null,
         };
     }

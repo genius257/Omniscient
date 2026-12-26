@@ -44,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $details_synced_at
  * @property bool $needs_details set when an item is new or changed; cleared once its details are read
  * @property int|null $last_seen_run_id
+ * @property int|null $total_size bytes of the item's files, or of its episodes' or tracks' files for shows, seasons, artists and albums (TotalSizes)
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Library $library
@@ -73,6 +74,7 @@ class MediaItem extends Model
             'plex_updated_at' => 'datetime',
             'details_synced_at' => 'datetime',
             'needs_details' => 'boolean',
+            'total_size' => 'integer',
         ];
     }
 

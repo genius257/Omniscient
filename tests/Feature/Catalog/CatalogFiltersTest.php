@@ -159,6 +159,9 @@ test('filters movies by every video filter', function (string $query, array $tit
     'size adds up the files of a version' => ['size_min=6.5&size_max=7.5', ['Birch Valley']],
     'bitrate in Mb/s' => ['bitrate_min=20', ['Amber Harbor', 'Cedar Lane']],
     'container' => ['container[]=avi', ['Cedar Lane']],
+    'several versions' => ['files[]=versions', ['Cedar Lane']],
+    'a version split into parts' => ['files[]=parts', ['Birch Valley']],
+    'either file layout' => ['files[]=parts&files[]=versions', ['Birch Valley', 'Cedar Lane']],
     'several filters together' => ['genre[]=Comedy&resolution[]=4k&audio_language[]=fra', ['Cedar Lane']],
 ]);
 
@@ -231,6 +234,82 @@ test('counts facet values under every other active filter', function () {
             ->where('facets.year', ['min' => 2010, 'max' => 2010])
             ->where('facets.size', ['min' => 1.5, 'max' => 20])
             ->missing('facets.added')));
+});
+
+test('counts items with several versions or a split version under the other filters', function () {
+    $library = Library::factory()->for($this->server)->create();
+    catalogFilterMovies($library);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?genre[]=Comedy&files[]=parts');
+
+    expect(catalogFilterTitles($response))->toBe(['Birch Valley']);
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('filters.19', ['key' => 'files', 'label' => 'Files', 'kind' => 'options', 'selected' => ['parts'], 'searchable' => false])
+        ->loadDeferredProps(fn (Assert $reload) => $reload->where('facets.files.options', [
+            ['value' => 'versions', 'label' => 'Several versions', 'count' => 1],
+            ['value' => 'parts', 'label' => 'Split into parts', 'count' => 1],
+        ])));
+});
+
+/**
+ * Four movies for the language options: untagged and `und` streams, and files without audio or subtitles.
+ */
+function catalogFilterLanguageMovies(Library $library): void
+{
+    $untagged = ['stream_type' => 2, 'codec' => 'ac3', 'language_code' => null];
+    catalogFilterItem($library, MediaItemType::Movie, 'Amber Harbor', versions: [
+        [['video_resolution' => '1080'], [], [catalogFilterAudio('aac', 'eng'), $untagged, catalogFilterSubtitle('und')]],
+    ]);
+    catalogFilterItem($library, MediaItemType::Movie, 'Birch Valley', versions: [
+        [['video_resolution' => '1080'], [], [catalogFilterAudio('aac', 'und')]],
+    ]);
+    catalogFilterItem($library, MediaItemType::Movie, 'Cedar Lane', versions: [
+        [['video_resolution' => '1080'], [], [catalogFilterAudio('aac', 'fra'), catalogFilterSubtitle('eng', external: true)]],
+    ]);
+    catalogFilterItem($library, MediaItemType::Movie, 'Dune Road', versions: [
+        [['video_resolution' => '1080'], [], [['stream_type' => 1, 'codec' => 'h264']]],
+    ]);
+}
+
+test('filters by an unknown language and by having no stream of a kind', function (string $query, array $titles) {
+    $library = Library::factory()->for($this->server)->create();
+    catalogFilterLanguageMovies($library);
+
+    $response = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?'.$query);
+
+    expect(catalogFilterTitles($response))->toBe($titles);
+})->with([
+    'audio without a language or tagged und' => ['audio_language[]=unknown', ['Amber Harbor', 'Birch Valley']],
+    'no audio' => ['audio_language[]=none', ['Dune Road']],
+    'no audio or a language' => ['audio_language[]=none&audio_language[]=fra', ['Cedar Lane', 'Dune Road']],
+    'subtitles without a language' => ['subtitle_language[]=unknown', ['Amber Harbor']],
+    'no subtitles' => ['subtitle_language[]=none', ['Birch Valley', 'Dune Road']],
+    'unknown language and source on the same stream' => ['subtitle_language[]=unknown&subtitle_source[]=embedded', ['Amber Harbor']],
+    'no subtitles cannot have a source' => ['subtitle_language[]=none&subtitle_source[]=external', []],
+    'no subtitles or a language with a source' => ['subtitle_language[]=none&subtitle_language[]=eng&subtitle_source[]=external', ['Cedar Lane']],
+]);
+
+test('lists the unknown language and no streams after the languages, with counts', function () {
+    $library = Library::factory()->for($this->server)->create();
+    catalogFilterLanguageMovies($library);
+
+    $all = $this->actingAs($this->viewer)->get(route('libraries.show', $library));
+    $external = $this->actingAs($this->viewer)->get(route('libraries.show', $library).'?subtitle_source[]=external');
+
+    $all->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+        ->where('facets.audio_language.options', [
+            ['value' => 'eng', 'label' => 'eng', 'count' => 1],
+            ['value' => 'fra', 'label' => 'fra', 'count' => 1],
+            ['value' => 'unknown', 'label' => 'Unknown language', 'count' => 2],
+            ['value' => 'none', 'label' => 'No audio', 'count' => 1],
+        ])
+        ->where('facets.subtitle_language.options', [
+            ['value' => 'eng', 'label' => 'eng', 'count' => 1],
+            ['value' => 'unknown', 'label' => 'Unknown language', 'count' => 1],
+            ['value' => 'none', 'label' => 'No subtitles', 'count' => 2],
+        ])));
+    $external->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+        ->where('facets.subtitle_language.options', [['value' => 'eng', 'label' => 'eng', 'count' => 1]])));
 });
 
 test('lists a selected facet value even when nothing matches it', function () {
@@ -324,13 +403,13 @@ test('lists each tab\'s filters in panel order', function (LibraryType $libraryT
         'year' => 'Year', 'genre' => 'Genre', 'actor' => 'Actor', 'director' => 'Director', 'writer' => 'Writer', 'added' => 'Added',
         'content_rating' => 'Content rating', 'studio' => 'Studio', 'resolution' => 'Resolution', 'hdr' => 'HDR', 'video_codec' => 'Video codec',
         'audio_codec' => 'Audio codec', 'channels' => 'Channels', 'audio_language' => 'Audio language', 'subtitle_language' => 'Subtitle language',
-        'subtitle_source' => 'Subtitle source', 'size' => 'File size', 'bitrate' => 'Bitrate', 'container' => 'Container',
+        'subtitle_source' => 'Subtitle source', 'size' => 'File size', 'bitrate' => 'Bitrate', 'container' => 'Container', 'files' => 'Files',
     ], ['actor', 'director', 'writer']],
     'episodes' => [LibraryType::Show, 'episodes', [
         'year' => 'Year', 'genre' => 'Genre', 'actor' => 'Actor', 'director' => 'Director', 'writer' => 'Writer', 'added' => 'Added',
         'content_rating' => 'Content rating', 'resolution' => 'Resolution', 'hdr' => 'HDR', 'video_codec' => 'Video codec',
         'audio_codec' => 'Audio codec', 'channels' => 'Channels', 'audio_language' => 'Audio language', 'subtitle_language' => 'Subtitle language',
-        'subtitle_source' => 'Subtitle source', 'size' => 'File size', 'bitrate' => 'Bitrate', 'container' => 'Container',
+        'subtitle_source' => 'Subtitle source', 'size' => 'File size', 'bitrate' => 'Bitrate', 'container' => 'Container', 'files' => 'Files',
     ], ['actor', 'director', 'writer']],
     'shows' => [LibraryType::Show, 'shows', [
         'year' => 'Year', 'genre' => 'Genre', 'actor' => 'Actor', 'added' => 'Added', 'content_rating' => 'Content rating', 'studio' => 'Studio',

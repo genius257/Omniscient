@@ -185,10 +185,10 @@ test('lists the viewer\'s saved views of the tab, and none for guests', function
     $this->get(route('libraries.show', $library))->assertInertia(fn (Assert $page) => $page->where('views', null));
 });
 
-test('describes the best version in table cells and adds up the files of every version', function () {
+test('describes the best version in table cells, with the stored size of all files', function () {
     app(Settings::class)->setTimezone('Europe/Copenhagen');
     $library = Library::factory()->for($this->server)->create();
-    $movie = libraryPageItem($library, MediaItemType::Movie, 'Amber Harbor', ['year' => 1994, 'plex_added_at' => '2024-05-11 22:30:00']);
+    $movie = libraryPageItem($library, MediaItemType::Movie, 'Amber Harbor', ['year' => 1994, 'plex_added_at' => '2024-05-11 22:30:00', 'total_size' => 3 * 1024 ** 3 + (int) (55.9 * 1024 ** 3)]);
     libraryPageVersion($movie, ['video_resolution' => '1080', 'video_codec' => 'h264', 'audio_codec' => 'ac3', 'audio_channels' => 6, 'bitrate' => 9000], [2 * 1024 ** 3, 1024 ** 3]);
     libraryPageVersion($movie, ['video_resolution' => '4k', 'hdr' => 'dolby_vision', 'video_codec' => 'hevc', 'audio_codec' => 'truehd', 'audio_channels' => 8, 'bitrate' => 60000], [(int) (55.9 * 1024 ** 3)]);
 
@@ -208,18 +208,42 @@ test('describes the best version in table cells and adds up the files of every v
 
 test('shows episodes and tracks with their own table cells', function () {
     $shows = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create();
-    $episode = libraryPageItem($shows, MediaItemType::Episode, 'Pilot', ['grandparent_title' => 'Quiet Harbor', 'parent_index' => 1, 'index' => 5, 'originally_available_at' => '2019-03-04']);
+    $episode = libraryPageItem($shows, MediaItemType::Episode, 'Pilot', ['grandparent_title' => 'Quiet Harbor', 'parent_index' => 1, 'index' => 5, 'originally_available_at' => '2019-03-04', 'total_size' => 734 * 1024 ** 2]);
     libraryPageVersion($episode, ['video_resolution' => '720', 'video_codec' => 'h264', 'audio_codec' => 'aac', 'audio_channels' => 2], [734 * 1024 ** 2]);
     $music = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
-    $track = libraryPageItem($music, MediaItemType::Track, 'Paper Lanterns', ['grandparent_title' => 'Various Artists', 'original_title' => 'The Lanterns', 'parent_title' => 'Night Songs', 'duration' => 225000]);
+    $track = libraryPageItem($music, MediaItemType::Track, 'Paper Lanterns', ['grandparent_title' => 'Various Artists', 'original_title' => 'The Lanterns', 'parent_title' => 'Night Songs', 'duration' => 225000, 'total_size' => 30 * 1024 ** 2]);
     libraryPageVersion($track, ['audio_codec' => 'flac', 'bitrate' => 1411], [30 * 1024 ** 2]);
 
     $this->actingAs($this->viewer)->get(route('libraries.show', [$shows, 'episodes']))->assertInertia(fn (Assert $page) => $page
         ->where('items.data.0.cells', ['show' => 'Quiet Harbor', 'episode' => 'S01E05', 'title' => 'Pilot', 'aired' => '2019-03-04', 'resolution' => '720p', 'video' => 'H.264', 'audio' => 'AAC Stereo', 'size' => '734 MB'])
         ->where('items.data.0.shape', 'wide'));
     $this->actingAs($this->viewer)->get(route('libraries.show', [$music, 'tracks']))->assertInertia(fn (Assert $page) => $page
-        ->where('items.data.0.cells', ['title' => 'Paper Lanterns', 'artist' => 'The Lanterns', 'album' => 'Night Songs', 'duration' => '3:45', 'format' => 'FLAC · 1,411 kb/s', 'added' => '2024-05-12']));
+        ->where('items.data.0.cells', ['title' => 'Paper Lanterns', 'artist' => 'The Lanterns', 'album' => 'Night Songs', 'duration' => '3:45', 'format' => 'FLAC · 1,411 kb/s', 'size' => '30 MB', 'added' => '2024-05-12']));
 });
+
+test('shows and sorts by the stored total size on every tab', function (LibraryType $libraryType, string $tab, MediaItemType $type) {
+    $library = Library::factory()->for($this->server)->ofType($libraryType)->create();
+    libraryPageItem($library, $type, 'Amber Harbor', ['total_size' => 3 * 1024 ** 3]);
+    libraryPageItem($library, $type, 'Birch Valley', ['total_size' => 512 * 1024 ** 2]);
+    libraryPageItem($library, $type, 'Cedar Lane', ['total_size' => 40 * 1024 ** 3]);
+
+    $ascending = $this->actingAs($this->viewer)->get(route('libraries.show', [$library, $tab]).'?sort=size');
+    $descending = $this->actingAs($this->viewer)->get(route('libraries.show', [$library, $tab]).'?sort=size&order=desc');
+
+    expect(libraryPageTitles($ascending))->toBe(['Birch Valley', 'Amber Harbor', 'Cedar Lane'])
+        ->and(libraryPageTitles($descending))->toBe(['Cedar Lane', 'Amber Harbor', 'Birch Valley'])
+        ->and(array_map(fn (array $item): ?string => $item['cells']['size'], $ascending->inertiaProps('items.data')))->toBe(['512 MB', '3.0 GB', '40.0 GB'])
+        ->and(array_values(array_filter($ascending->inertiaProps('columns'), fn (array $column): bool => $column['key'] === 'size')))
+        ->toBe([['key' => 'size', 'label' => 'Size', 'sort' => 'size', 'align' => 'end']])
+        ->and($ascending->inertiaProps('sort'))->toBe('size');
+})->with([
+    'movies' => [LibraryType::Movie, 'movies', MediaItemType::Movie],
+    'shows' => [LibraryType::Show, 'shows', MediaItemType::Show],
+    'episodes' => [LibraryType::Show, 'episodes', MediaItemType::Episode],
+    'artists' => [LibraryType::Music, 'artists', MediaItemType::Artist],
+    'albums' => [LibraryType::Music, 'albums', MediaItemType::Album],
+    'tracks' => [LibraryType::Music, 'tracks', MediaItemType::Track],
+]);
 
 test('sorts by the chosen value and order, breaking ties by id', function (string $query, array $titles) {
     $library = Library::factory()->for($this->server)->create();

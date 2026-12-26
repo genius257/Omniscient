@@ -114,10 +114,12 @@ class StreamOptionsFilter extends OptionsFilter
     }
 
     /**
+     * The selection of the partner filter, when it is active.
+     *
      * @param  array<string, mixed>  $values
      * @return list<string>|null
      */
-    private function partnerValue(array $values): ?array
+    protected function partnerValue(array $values): ?array
     {
         if ($this->partner === null) {
             return null;

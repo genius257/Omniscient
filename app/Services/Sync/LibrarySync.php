@@ -25,7 +25,8 @@ use Illuminate\Support\Facades\DB;
  * Phases: listing (each item type, parents first, a page per step; incremental runs only ask for items
  * changed since the last sync), details (concurrent batches of items flagged `needs_details`, see
  * MediaItemType::readsDetails()), sweep (full runs: check the items this run did not list and remove those the
- * server no longer has) and finish (record the sync on the library).
+ * server no longer has) and finish (add up every item's file sizes, see TotalSizes, then record the sync on the
+ * library).
  *
  * Every step's database work runs in one transaction that first locks the run and checks it may still write
  * (see write()). Each saved position carries a step number (`cursor.step`) that RunSyncStep matches, so a
@@ -58,7 +59,13 @@ class LibrarySync
      */
     public const int DETAILS_CONCURRENCY = 4;
 
-    public function __construct(private readonly IndexWriter $writer) {}
+    /**
+     * Seconds a finish step keeps adding up sizes (a short transaction per chunk) before the next step takes
+     * over, well inside RunSyncStep's 75 s.
+     */
+    public const int FINISH_STEP_SECONDS = 20;
+
+    public function __construct(private readonly IndexWriter $writer, private readonly TotalSizes $totals) {}
 
     /**
      * Items per listing request (setting `omniscient.sync.page_size`, default 500, kept within 50 to 1000).
@@ -124,7 +131,7 @@ class LibrarySync
             SyncPhase::Listing => $this->listStep($run, $library),
             SyncPhase::Details => $this->detailsStep($run, $library),
             SyncPhase::Sweep => $this->sweepStep($run, $library),
-            SyncPhase::Finish, null => $this->write($run, fn (): bool => $this->finish($run, $library)),
+            SyncPhase::Finish, null => $this->finishStep($run, $library),
         };
     }
 
@@ -214,7 +221,7 @@ class LibrarySync
             ->get(['id', 'rating_key']);
 
         if ($batch->isEmpty()) {
-            return $this->write($run, fn (): bool => $this->finish($run, $library));
+            return $this->write($run, fn (): bool => $this->enterFinish($run, $library));
         }
 
         $readAt = Date::now();
@@ -235,6 +242,32 @@ class LibrarySync
 
             return true;
         });
+    }
+
+    /**
+     * Add up the file sizes of the library's next chunks of items, each chunk in its own transaction, for up to
+     * FINISH_STEP_SECONDS; after the last chunk, record the sync. Totals cover the whole library on every run
+     * (full and incremental), so they follow changed, added and removed files.
+     */
+    private function finishStep(SyncRun $run, Library $library): bool
+    {
+        $until = hrtime(true) + self::FINISH_STEP_SECONDS * 1_000_000_000;
+
+        do {
+            $more = $this->write($run, function () use ($run, $library): bool {
+                $chunk = $this->totals->refreshChunk($library, $run->cursorString('after_key') ?? '');
+
+                if ($chunk === null) {
+                    return $this->finish($run, $library);
+                }
+
+                $this->advance($run, ['after_key' => $chunk['last']], ['progress_current' => $run->progress_current + $chunk['read']]);
+
+                return true;
+            });
+        } while ($more && hrtime(true) < $until);
+
+        return $more;
     }
 
     /**
@@ -268,13 +301,24 @@ class LibrarySync
     private function enterSweep(SyncRun $run, Library $library): bool
     {
         if ($run->kind !== SyncKind::Full) {
-            return $this->finish($run, $library);
+            return $this->enterFinish($run, $library);
         }
 
         $this->advance($run, ['after' => 0], [
             'phase' => SyncPhase::Sweep,
             'progress_current' => 0,
             'progress_total' => $this->unseen($run, $library)->count(),
+        ]);
+
+        return true;
+    }
+
+    private function enterFinish(SyncRun $run, Library $library): bool
+    {
+        $this->advance($run, ['after_key' => ''], [
+            'phase' => SyncPhase::Finish,
+            'progress_current' => 0,
+            'progress_total' => MediaItem::query()->where('library_id', $library->id)->count(),
         ]);
 
         return true;

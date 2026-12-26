@@ -140,6 +140,8 @@ export type CastMember = {
     name: string;
     role: string | null;
     initials: string;
+    /** The person's photo from Omniscient's artwork cache; null when the server has none. */
+    photoUrl: string | null;
     href: string | null;
     tooltip: string | null;
 };
@@ -151,6 +153,8 @@ export type CrewMember = {
     name: string;
     job: string;
     initials: string;
+    /** Like `CastMember.photoUrl`. */
+    photoUrl: string | null;
     href: string | null;
     tooltip: string | null;
 };

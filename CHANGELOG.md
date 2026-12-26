@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Studio filter for movies and shows, and record label filter for albums.
 - Item pages link their year, content rating, genres, studio, quality pills and cast and crew to the library, filtered by that value.
 - Admins see the folders of shows, seasons, artists and albums, with their file counts and sizes.
+- Files filter on movie and episode pages, to find items with several versions or items split into parts.
+- Audio and subtitle language filters also find streams with an unknown language and items with no audio or no subtitles.
+- Sort by size and a Size column on the show, artist, album and track tabs; a show, artist or album counts all its files. Sizes appear after the next sync.
+- Cast and crew show their photos from Plex, served and cached by Omniscient like posters.
 
 ### Changed
 
@@ -47,5 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admins see each version's file paths inside the media info table, at the top of that version's streams, with the file name highlighted.
 - Home page library cards link to their library and show when it was last synced; libraries that share a name show their server's name.
 - Library sync now also stores cast and crew and more stream details (titles, languages, bitrates, frame rates, and forced and hearing-impaired subtitles). The first sync after updating reads every item's details again, so it takes longer than usual.
+- Searching for actors, directors and writers in the filter is faster on large libraries.
+- The last step of each sync adds up file sizes; the Sync tab shows it as "Adding up file sizes".
 
 [Unreleased]: https://github.com/genius257/Omniscient/commits/main

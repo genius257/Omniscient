@@ -25,7 +25,7 @@ final class CatalogPage
         'media_items.original_title', 'media_items.parent_title', 'media_items.grandparent_title', 'media_items.year',
         'media_items.index', 'media_items.parent_index', 'media_items.content_rating',
         'media_items.originally_available_at', 'media_items.duration', 'media_items.leaf_count',
-        'media_items.child_count', 'media_items.thumb', 'media_items.plex_added_at',
+        'media_items.child_count', 'media_items.thumb', 'media_items.plex_added_at', 'media_items.total_size',
     ];
 
     private ?int $total = null;
@@ -228,7 +228,7 @@ final class CatalogPage
     }
 
     /**
-     * The versions of the listed items that have files, with each version's summed part size, in one query.
+     * The versions of the listed items that have files, in one query.
      *
      * @param  Collection<int, MediaItem>  $items
      * @return array<int, list<MediaVersion>>
@@ -244,7 +244,6 @@ final class CatalogPage
         foreach (MediaVersion::query()
             ->whereIn('media_item_id', $items->modelKeys())
             ->select(['id', 'media_item_id', 'video_resolution', 'hdr', 'video_codec', 'audio_codec', 'audio_channels', 'bitrate'])
-            ->withSum('parts as total_size', 'size')
             ->orderBy('id')
             ->get() as $version) {
             $versions[$version->media_item_id][] = $version;

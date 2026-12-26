@@ -35,11 +35,12 @@ function itemPageItem(Library $library, MediaItemType $type, array $attributes =
 }
 
 /**
- * Genres, external IDs (provider => ID) and people ([kind, name, role]) of an item, stored in the given order.
+ * Genres, external IDs (provider => ID) and people ([kind, name, role, photo]) of an item, stored in the given
+ * order.
  *
  * @param  list<string>  $genres
  * @param  array<string, string>  $ids
- * @param  list<array{0: string, 1: string, 2?: string}>  $people
+ * @param  list<array{0: string, 1: string, 2?: string|null, 3?: string}>  $people
  */
 function itemPageDetails(MediaItem $item, array $genres = [], array $ids = [], array $people = []): void
 {
@@ -55,7 +56,7 @@ function itemPageDetails(MediaItem $item, array $genres = [], array $ids = [], a
 
     foreach ($people as $person) {
         $positions[$person[0]] = ($positions[$person[0]] ?? -1) + 1;
-        MediaItemPerson::query()->create(['media_item_id' => $item->id, 'kind' => $person[0], 'name' => $person[1], 'role' => $person[2] ?? null, 'position' => $positions[$person[0]]]);
+        MediaItemPerson::query()->create(['media_item_id' => $item->id, 'kind' => $person[0], 'name' => $person[1], 'role' => $person[2] ?? null, 'thumb' => $person[3] ?? null, 'position' => $positions[$person[0]]]);
     }
 }
 
@@ -360,13 +361,30 @@ test('lists at most 40 actors with their characters, then directors and writers'
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('people.cast', 40)
-        ->where('people.cast.0', ['name' => 'Ada Placeholder', 'role' => 'The Courier', 'initials' => 'AP', 'href' => "{$tab}?actor[]=Ada%20Placeholder", 'tooltip' => 'Movies with Ada Placeholder'])
-        ->where('people.cast.1', ['name' => 'Cher', 'role' => null, 'initials' => 'C', 'href' => "{$tab}?actor[]=Cher", 'tooltip' => 'Movies with Cher'])
+        ->where('people.cast.0', ['name' => 'Ada Placeholder', 'role' => 'The Courier', 'initials' => 'AP', 'photoUrl' => null, 'href' => "{$tab}?actor[]=Ada%20Placeholder", 'tooltip' => 'Movies with Ada Placeholder'])
+        ->where('people.cast.1', ['name' => 'Cher', 'role' => null, 'initials' => 'C', 'photoUrl' => null, 'href' => "{$tab}?actor[]=Cher", 'tooltip' => 'Movies with Cher'])
         ->where('people.cast.39.name', 'Extra Number 40')
         ->where('people.crew', [
-            ['name' => 'Dana  Fictional ', 'job' => 'Director', 'initials' => 'DF', 'href' => "{$tab}?director[]=Dana%20%20Fictional%20", 'tooltip' => 'Movies directed by Dana  Fictional '],
-            ['name' => 'Eli Madeup', 'job' => 'Writer', 'initials' => 'EM', 'href' => "{$tab}?writer[]=Eli%20Madeup", 'tooltip' => 'Movies written by Eli Madeup'],
+            ['name' => 'Dana  Fictional ', 'job' => 'Director', 'initials' => 'DF', 'photoUrl' => null, 'href' => "{$tab}?director[]=Dana%20%20Fictional%20", 'tooltip' => 'Movies directed by Dana  Fictional '],
+            ['name' => 'Eli Madeup', 'job' => 'Writer', 'initials' => 'EM', 'photoUrl' => null, 'href' => "{$tab}?writer[]=Eli%20Madeup", 'tooltip' => 'Movies written by Eli Madeup'],
         ]));
+});
+
+test('gives cast and crew with a photo the URL of their photo in the artwork cache', function () {
+    $movie = itemPageItem(Library::factory()->for($this->server)->create(), MediaItemType::Movie);
+    itemPageDetails($movie, people: [
+        ['actor', 'Ada Placeholder', 'The Courier', 'https://metadata.example.test/people/ada-placeholder.jpg'],
+        ['actor', 'Cher'],
+        ['director', 'Dana Fictional', null, '/library/metadata/4242/people/7/thumb/1700000000'],
+    ]);
+    $ids = MediaItemPerson::query()->pluck('id', 'name');
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $movie));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('people.cast.0.photoUrl', "/artwork/people/{$ids['Ada Placeholder']}")
+        ->where('people.cast.1.photoUrl', null)
+        ->where('people.crew.0.photoUrl', "/artwork/people/{$ids['Dana Fictional']}"));
 });
 
 test('shows a show with its seasons in order and only children of its own library', function () {
@@ -408,8 +426,8 @@ test('links the cast of a show but not its crew, as the Shows tab filters by act
     $response = $this->actingAs($this->viewer)->get(route('items.show', $show));
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('people', [
-        'cast' => [['name' => 'Ada Placeholder', 'role' => 'The Gardener', 'initials' => 'AP', 'href' => "/libraries/{$library->id}/shows?actor[]=Ada%20Placeholder", 'tooltip' => 'Shows with Ada Placeholder']],
-        'crew' => [['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'href' => null, 'tooltip' => null]],
+        'cast' => [['name' => 'Ada Placeholder', 'role' => 'The Gardener', 'initials' => 'AP', 'photoUrl' => null, 'href' => "/libraries/{$library->id}/shows?actor[]=Ada%20Placeholder", 'tooltip' => 'Shows with Ada Placeholder']],
+        'crew' => [['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'photoUrl' => null, 'href' => null, 'tooltip' => null]],
     ]));
 });
 
@@ -469,8 +487,8 @@ test('links nothing on a season page, as seasons have no library tab', function 
         ->where('item.meta', [[itemPagePlain('Quiet Orchard')], [itemPagePlain('2 episodes')], [itemPagePlain('2021')]])
         ->where('item.meta2', [[itemPagePlain('Placeholder Network')], [itemPagePlain('Added 2024-05-12')]])
         ->where('people', [
-            'cast' => [['name' => 'Ada Placeholder', 'role' => null, 'initials' => 'AP', 'href' => null, 'tooltip' => null]],
-            'crew' => [['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'href' => null, 'tooltip' => null]],
+            'cast' => [['name' => 'Ada Placeholder', 'role' => null, 'initials' => 'AP', 'photoUrl' => null, 'href' => null, 'tooltip' => null]],
+            'crew' => [['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'photoUrl' => null, 'href' => null, 'tooltip' => null]],
         ]));
 });
 
@@ -517,10 +535,10 @@ test('links the cast and crew of an episode to the Episodes tab', function () {
     $response = $this->actingAs($this->viewer)->get(route('items.show', $episode));
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('people', [
-        'cast' => [['name' => 'Ada Placeholder', 'role' => 'The Gardener', 'initials' => 'AP', 'href' => "{$tab}?actor[]=Ada%20Placeholder", 'tooltip' => 'Episodes with Ada Placeholder']],
+        'cast' => [['name' => 'Ada Placeholder', 'role' => 'The Gardener', 'initials' => 'AP', 'photoUrl' => null, 'href' => "{$tab}?actor[]=Ada%20Placeholder", 'tooltip' => 'Episodes with Ada Placeholder']],
         'crew' => [
-            ['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'href' => "{$tab}?director[]=Dana%20Fictional", 'tooltip' => 'Episodes directed by Dana Fictional'],
-            ['name' => 'Eli Madeup', 'job' => 'Writer', 'initials' => 'EM', 'href' => "{$tab}?writer[]=Eli%20Madeup", 'tooltip' => 'Episodes written by Eli Madeup'],
+            ['name' => 'Dana Fictional', 'job' => 'Director', 'initials' => 'DF', 'photoUrl' => null, 'href' => "{$tab}?director[]=Dana%20Fictional", 'tooltip' => 'Episodes directed by Dana Fictional'],
+            ['name' => 'Eli Madeup', 'job' => 'Writer', 'initials' => 'EM', 'photoUrl' => null, 'href' => "{$tab}?writer[]=Eli%20Madeup", 'tooltip' => 'Episodes written by Eli Madeup'],
         ],
     ]));
 });

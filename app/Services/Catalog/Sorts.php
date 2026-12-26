@@ -10,7 +10,8 @@ use Illuminate\Database\Query\Expression;
 /**
  * The sort options of each library tab and the ORDER BY they stand for. Every sortable table column has one
  * (SPEC Q38). Ties are always broken by id so pages stay stable. Version-based sorts (resolution, codecs,
- * bitrate, size) use the item's best version or, for size, all of its files together.
+ * bitrate) use the item's best version; size is the item's stored total (all of its files, or of its episodes'
+ * or tracks' files; see TotalSizes).
  */
 final class Sorts
 {
@@ -54,11 +55,11 @@ final class Sorts
     {
         return match ($type) {
             MediaItemType::Movie => ['title', 'year', 'added', 'released', 'duration', 'rating', 'resolution', 'hdr', 'video', 'audio', 'size', 'bitrate'],
-            MediaItemType::Show => ['title', 'year', 'added', 'released', 'rating', 'seasons', 'episodes', 'content_rating'],
+            MediaItemType::Show => ['title', 'year', 'added', 'released', 'rating', 'seasons', 'episodes', 'content_rating', 'size'],
             MediaItemType::Episode => ['title', 'show', 'episode', 'aired', 'added', 'duration', 'rating', 'resolution', 'hdr', 'video', 'audio', 'size', 'bitrate'],
-            MediaItemType::Artist => ['title', 'added', 'albums', 'rating'],
-            MediaItemType::Album => ['title', 'artist', 'year', 'added', 'released', 'rating', 'tracks'],
-            MediaItemType::Track => ['title', 'artist', 'album', 'duration', 'format', 'added'],
+            MediaItemType::Artist => ['title', 'added', 'albums', 'rating', 'size'],
+            MediaItemType::Album => ['title', 'artist', 'year', 'added', 'released', 'rating', 'tracks', 'size'],
+            MediaItemType::Track => ['title', 'artist', 'album', 'duration', 'format', 'size', 'added'],
             MediaItemType::Season => ['title'],
         };
     }
@@ -119,7 +120,7 @@ final class Sorts
             'audio' => [self::version('min(fv.audio_codec)')],
             'bitrate' => [self::version('max(fv.bitrate)')],
             'format' => [self::version('min(fv.audio_codec)'), self::version('max(fv.bitrate)')],
-            'size' => [new Expression('(select sum(fp.size) from media_parts as fp where fp.media_item_id = media_items.id)')],
+            'size' => ['media_items.total_size'],
             'show' => ['media_items.grandparent_title', 'media_items.parent_index', 'media_items.index'],
             'episode' => ['media_items.parent_index', 'media_items.index', 'media_items.grandparent_title'],
             'artist' => $type === MediaItemType::Track

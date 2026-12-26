@@ -7,11 +7,11 @@ use App\Models\MediaItemPerson;
 
 /**
  * Cast (actors with the characters they play, at most 40) and crew (directors, then writers), in the server's
- * order, each with initials for the avatar. People link to the item's library tab filtered by them when that
- * tab has their filter (`FilterLinks`).
+ * order, each with initials for the avatar and the URL of their photo in the artwork cache (null without one).
+ * People link to the item's library tab filtered by them when that tab has their filter (`FilterLinks`).
  *
- * @phpstan-type CastMember array{name: string, role: string|null, initials: string, href: string|null, tooltip: string|null}
- * @phpstan-type CrewMember array{name: string, job: string, initials: string, href: string|null, tooltip: string|null}
+ * @phpstan-type CastMember array{name: string, role: string|null, initials: string, photoUrl: string|null, href: string|null, tooltip: string|null}
+ * @phpstan-type CrewMember array{name: string, job: string, initials: string, photoUrl: string|null, href: string|null, tooltip: string|null}
  * @phpstan-type People array{cast: list<CastMember>, crew: list<CrewMember>}
  */
 final class PeoplePresenter
@@ -32,6 +32,7 @@ final class PeoplePresenter
             'name' => $person->name,
             'role' => $person->role,
             'initials' => Formats::initials($person->name),
+            'photoUrl' => $person->photoUrl(),
             ...$this->link($links->person('actor', $person->name)),
         ]);
 
@@ -43,6 +44,7 @@ final class PeoplePresenter
                     'name' => $person->name,
                     'job' => $job,
                     'initials' => Formats::initials($person->name),
+                    'photoUrl' => $person->photoUrl(),
                     ...$this->link($links->person($kind, $person->name)),
                 ];
             }

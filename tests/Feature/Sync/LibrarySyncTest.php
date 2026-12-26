@@ -18,6 +18,7 @@ use App\Models\MediaVersion;
 use App\Models\SyncRun;
 use App\Services\Sync\LibrarySync;
 use App\Services\Sync\SyncStarter;
+use App\Services\Sync\TotalSizes;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -740,6 +741,122 @@ describe('incremental sync', function () {
             '2122' => 'show:tmdb:62199:s1e2',
             '2131' => 'show:tvdb:72102:s1e1',
         ]);
+    });
+});
+
+describe('total sizes', function () {
+    test('adds up the files of each movie, episode and track, and of the episodes and tracks of each season, show, album and artist', function () {
+        $movies = Library::factory()->for($this->server)->create(['key' => '1']);
+        $shows = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(['key' => '2']);
+        $music = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create(['key' => '3']);
+        $base = $this->server->base_url;
+        Http::fake([
+            PlexFixtures::listUrl($base, '1', 1) => PlexFixtures::response('sync/movies'),
+            PlexFixtures::listUrl($base, '2', 2) => PlexFixtures::response('sync/shows'),
+            PlexFixtures::listUrl($base, '2', 3) => PlexFixtures::response('sync/seasons'),
+            PlexFixtures::listUrl($base, '2', 4) => PlexFixtures::response('sync/episodes'),
+            PlexFixtures::listUrl($base, '3', 8) => PlexFixtures::response('sync/artists'),
+            PlexFixtures::listUrl($base, '3', 9) => PlexFixtures::response('sync/albums'),
+            PlexFixtures::listUrl($base, '3', 10) => PlexFixtures::response('sync/tracks'),
+            "{$base}/library/metadata/11*" => PlexFixtures::metadataFor('sync/movies-metadata'),
+            "{$base}/library/metadata/21*" => PlexFixtures::metadataFor('sync/shows-metadata'),
+            "{$base}/library/metadata/31*" => PlexFixtures::metadataFor('sync/music-metadata'),
+        ]);
+
+        foreach ([$movies, $shows, $music] as $library) {
+            expect(syncLibraryNow($library)->status)->toBe(SyncStatus::Completed);
+        }
+
+        expect($movies->items()->pluck('total_size', 'rating_key')->all())->toEqual([
+            '1101' => 17650000000,
+            '1102' => 67650000000,
+            '1103' => 900000000,
+            '1104' => 1400000000,
+        ])
+            ->and($shows->items()->pluck('total_size', 'rating_key')->all())->toEqual([
+                '2101' => 3000000000,
+                '2102' => 1500000000,
+                '2111' => 3000000000,
+                '2112' => 1500000000,
+                '2121' => 1500000000,
+                '2122' => 1500000000,
+                '2131' => 1500000000,
+            ])
+            ->and($music->items()->pluck('total_size', 'rating_key')->all())->toEqual([
+                '3101' => 44000000,
+                '3111' => 44000000,
+                '3112' => null,
+                '3121' => 22000000,
+                '3122' => 22000000,
+            ]);
+    });
+
+    test('follows a changed episode file into its season and show on an incremental sync', function () {
+        $shows = Library::factory()->for($this->server)->ofType(LibraryType::Show)->create(['key' => '2']);
+        $base = $this->server->base_url;
+        $since = '&updatedAt%3E%3E=1798199700';
+        $upgraded = function (array $episode): array {
+            $episode['updatedAt'] = 1798200400;
+            $episode['Media'][0]['Part'][0] = [...$episode['Media'][0]['Part'][0], 'id' => 212299, 'size' => 4000000000];
+
+            return $episode;
+        };
+        $nothingChanged = fn (): PromiseInterface => Http::response(['MediaContainer' => ['size' => 0, 'totalSize' => 0, 'librarySectionID' => 2]]);
+        Http::fake([
+            PlexFixtures::listUrl($base, '2', 2, filter: $since) => $nothingChanged(),
+            PlexFixtures::listUrl($base, '2', 3, filter: $since) => $nothingChanged(),
+            PlexFixtures::listUrl($base, '2', 4, filter: $since) => PlexFixtures::response('sync/episodes', [
+                'Metadata' => [$upgraded(PlexFixtures::json('sync/episodes')['MediaContainer']['Metadata'][1])],
+                'size' => 1,
+                'totalSize' => 1,
+            ]),
+            "{$base}/library/metadata/2122?*" => Http::response(['MediaContainer' => [
+                'size' => 1,
+                'librarySectionID' => 2,
+                'Metadata' => [$upgraded(PlexFixtures::json('sync/shows-metadata')['MediaContainer']['Metadata'][3])],
+            ]]),
+        ]);
+        fakeSyncShows($base);
+        syncLibraryNow($shows);
+        $this->travelTo(CarbonImmutable::parse('2026-12-25 12:20:00'));
+
+        $run = syncLibraryNow($shows, SyncKind::Incremental);
+
+        expect($run)->status->toBe(SyncStatus::Completed)->items_updated->toBe(1)
+            ->and($shows->items()->pluck('total_size', 'rating_key')->all())->toEqual([
+                '2101' => 5500000000,
+                '2102' => 1500000000,
+                '2111' => 5500000000,
+                '2112' => 1500000000,
+                '2121' => 1500000000,
+                '2122' => 4000000000,
+                '2131' => 1500000000,
+            ]);
+    });
+
+    test('adds up the sizes in chunks of items, resuming after the last saved one', function () {
+        Queue::fake([RunSyncStep::class]);
+        $this->app->instance(TotalSizes::class, new TotalSizes(chunkSize: 1));
+        $movies = Library::factory()->for($this->server)->create(['key' => '1']);
+        fakeSyncMovies($this->server->base_url);
+        $run = app(SyncStarter::class)->start($movies, SyncKind::Full, SyncTrigger::Manual);
+        for ($steps = 0; $steps < 10 && $run->fresh()?->phase !== SyncPhase::Finish; $steps++) {
+            runNextStep($run);
+        }
+        $finishing = $run->fresh();
+        expect($finishing)->phase->toBe(SyncPhase::Finish)->progress_current->toBe(0)->progress_total->toBe(4)
+            ->and($finishing?->cursor)->toMatchArray(['after_key' => '']);
+
+        $finishing?->forceFill(['cursor' => [...$finishing->cursor ?? [], 'after_key' => '1102']])->save();
+        runNextStep($run);
+
+        expect($run->fresh())->status->toBe(SyncStatus::Completed)->progress_current->toBe(2)
+            ->and($movies->items()->pluck('total_size', 'rating_key')->all())->toEqual([
+                '1101' => null,
+                '1102' => null,
+                '1103' => 900000000,
+                '1104' => 1400000000,
+            ]);
     });
 });
 

@@ -10,6 +10,7 @@ use App\Services\Catalog\Filters\BitrateFilter;
 use App\Services\Catalog\Filters\ChannelsFilter;
 use App\Services\Catalog\Filters\ColumnOptionsFilter;
 use App\Services\Catalog\Filters\ColumnRangeFilter;
+use App\Services\Catalog\Filters\FilesFilter;
 use App\Services\Catalog\Filters\Filter;
 use App\Services\Catalog\Filters\HdrFilter;
 use App\Services\Catalog\Filters\LanguageFilter;
@@ -127,6 +128,7 @@ final class FilterRegistry
             new SizeFilter,
             new BitrateFilter(1000),
             new VersionOptionsFilter('container', 'Container', 'container', strtoupper(...)),
+            new FilesFilter,
         ];
     }
 

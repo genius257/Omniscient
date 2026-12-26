@@ -7,6 +7,7 @@ use App\Http\Controllers\Catalog\PeopleController;
 use App\Http\Controllers\Catalog\SavedViewController;
 use App\Http\Controllers\Catalog\SearchController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PersonArtworkController;
 use Illuminate\Support\Facades\Route;
 
 $tabs = ['movies', 'shows', 'episodes', 'artists', 'albums', 'tracks'];
@@ -14,6 +15,7 @@ $tabs = ['movies', 'shows', 'episodes', 'artists', 'albums', 'tracks'];
 Route::middleware('browse')->group(function () use ($tabs) {
     Route::get('/', HomeController::class)->name('home');
 
+    Route::get('artwork/people/{mediaItemPerson}', PersonArtworkController::class)->whereNumber('mediaItemPerson')->name('artwork.person');
     Route::get('artwork/{mediaItem}/{kind}', ArtworkController::class)->whereIn('kind', ['thumb', 'art'])->name('artwork');
 
     Route::get('libraries/{library}/{tab?}', [LibraryController::class, 'show'])->whereNumber('library')->whereIn('tab', $tabs)->name('libraries.show');
