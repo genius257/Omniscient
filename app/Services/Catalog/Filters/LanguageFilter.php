@@ -73,17 +73,19 @@ final class LanguageFilter extends StreamOptionsFilter
         $code = 'case when '.self::UNKNOWN_CONDITION." then '' else fs.language_code end";
         $options = [];
 
+        // Grouped by the output alias: MariaDB's ONLY_FULL_GROUP_BY does not match a repeated CASE expression,
+        // and the alias is a name no joined table has, so PostgreSQL cannot read it as an input column.
         foreach ($this->streams($items, $values)
-            ->groupBy(new Expression($code))
-            ->select(new Expression("{$code} as value"))
+            ->select(new Expression("{$code} as language_key"))
             ->selectRaw('max(fs.language) as name')
             ->selectRaw('count(distinct media_items.id) as aggregate')
+            ->groupBy('language_key')
             ->get() as $row) {
-            /** @var object{value: string, name: string|null, aggregate: int|string} $row */
-            if ($row->value === '') {
+            /** @var object{language_key: string, name: string|null, aggregate: int|string} $row */
+            if ($row->language_key === '') {
                 $options[self::UNKNOWN] = ['label' => $this->label(self::UNKNOWN), 'count' => (int) $row->aggregate];
-            } elseif ($row->value !== self::NONE && $row->value !== self::UNKNOWN) {
-                $options[$row->value] = ['label' => $row->name !== null && $row->name !== '' ? $row->name : $row->value, 'count' => (int) $row->aggregate];
+            } elseif ($row->language_key !== self::NONE && $row->language_key !== self::UNKNOWN) {
+                $options[$row->language_key] = ['label' => $row->name !== null && $row->name !== '' ? $row->name : $row->language_key, 'count' => (int) $row->aggregate];
             }
         }
 
