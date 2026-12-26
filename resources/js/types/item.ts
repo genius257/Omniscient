@@ -67,6 +67,7 @@ export type TrackRow = {
     /** The track artist, only when it differs from the album's. */
     artist: string | null;
     duration: string | null;
+    /** "FLAC 24/96 · 2,911 kb/s", "MP3 · 320 kb/s". */
     format: string | null;
 };
 
@@ -120,6 +121,24 @@ export type ItemDetails = {
     highlights: HeroText[];
     /** TMDB, IMDb, TVDB, MusicBrainz. */
     links: { label: string; url: string }[];
+};
+
+/**
+ * One row of a fact card: a label and its values, joined with ", ".
+ */
+export type FactRow = {
+    /** "Release type", "Sample rate". */
+    label: string;
+    /** "EP", "Live"; values with an `href` open the library tab filtered by them. */
+    values: HeroText[];
+};
+
+/**
+ * A card of facts under a track's hero ("Tags", "Audio"); only rows with values are sent.
+ */
+export type FactCard = {
+    title: string;
+    rows: FactRow[];
 };
 
 /**
@@ -179,6 +198,8 @@ export type ItemPageProps = {
     breadcrumbs: { title: string; href: string }[];
     /** Empty when there is only one copy. */
     availableOn: ItemCopy[];
+    /** A track's "Tags" and "Audio" cards (those with rows); empty for other item types. */
+    cards: FactCard[];
     /** Empty for shows, seasons, artists and albums. */
     versions: ItemVersion[];
     children: ItemChildren | null;

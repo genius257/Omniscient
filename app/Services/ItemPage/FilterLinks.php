@@ -113,14 +113,14 @@ final readonly class FilterLinks
     }
 
     /**
-     * A track's format ("MP3").
+     * A track's format ("MP3"), named with its profile when that changes the label ("DTS-HD MA").
      *
      * @param  string|null  $codec  the stored value, for example "mp3"
      * @return HeroText|null
      */
-    public function format(?string $codec): ?array
+    public function format(?string $codec, ?string $profile = null): ?array
     {
-        return $this->option('audio_codec', Formats::codec($codec), $codec, 'in');
+        return $this->option('audio_codec', Formats::codec($codec, $profile), $codec, 'in');
     }
 
     /**

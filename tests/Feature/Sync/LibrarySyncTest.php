@@ -11,6 +11,7 @@ use App\Models\Library;
 use App\Models\MediaItem;
 use App\Models\MediaItemExternalId;
 use App\Models\MediaItemPerson;
+use App\Models\MediaItemTag;
 use App\Models\MediaPart;
 use App\Models\MediaServer;
 use App\Models\MediaStream;
@@ -163,6 +164,38 @@ function fakeSyncShows(string $baseUrl): void
         PlexFixtures::listUrl($baseUrl, '2', 4) => PlexFixtures::response('sync/episodes'),
         "{$baseUrl}/library/metadata/*" => PlexFixtures::metadataFor('sync/shows-metadata'),
     ]);
+}
+
+/**
+ * Fakes the music section (key 3) of a server: one list page per level and the full metadata of artists,
+ * albums and tracks.
+ *
+ * @param  array<string, mixed>  $overrides  stubs that answer before the default ones (or replace them by URL)
+ */
+function fakeSyncMusic(string $baseUrl, array $overrides = []): void
+{
+    Http::fake($overrides + [
+        PlexFixtures::listUrl($baseUrl, '3', 8) => PlexFixtures::response('sync/artists'),
+        PlexFixtures::listUrl($baseUrl, '3', 9) => PlexFixtures::response('sync/albums'),
+        PlexFixtures::listUrl($baseUrl, '3', 10) => PlexFixtures::response('sync/tracks'),
+        "{$baseUrl}/library/metadata/*" => PlexFixtures::metadataFor('sync/music-metadata'),
+    ]);
+}
+
+/**
+ * The item's stored tags as kind => values, in the order they were written.
+ *
+ * @return array<string, list<string>>
+ */
+function syncedTags(MediaItem $item): array
+{
+    $tags = [];
+
+    foreach (MediaItemTag::query()->where('media_item_id', $item->id)->orderBy('id')->get() as $tag) {
+        $tags[$tag->kind][] = $tag->value;
+    }
+
+    return $tags;
 }
 
 /**
@@ -488,15 +521,10 @@ describe('full sync', function () {
             ->and(syncedPeople(indexedItem($shows, '2111')))->toBe([]);
     });
 
-    test('indexes a music library, reading details of artists and albums but not of tracks', function () {
+    test('indexes a music library, reading the details of artists, albums and tracks', function () {
         $music = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create(['key' => '3']);
         $base = $this->server->base_url;
-        Http::fake([
-            PlexFixtures::listUrl($base, '3', 8) => PlexFixtures::response('sync/artists'),
-            PlexFixtures::listUrl($base, '3', 9) => PlexFixtures::response('sync/albums'),
-            PlexFixtures::listUrl($base, '3', 10) => PlexFixtures::response('sync/tracks'),
-            "{$base}/library/metadata/*" => PlexFixtures::metadataFor('sync/music-metadata'),
-        ]);
+        fakeSyncMusic($base);
 
         $run = syncLibraryNow($music);
 
@@ -513,13 +541,14 @@ describe('full sync', function () {
             ->original_title->toBe('A Guest Singer')
             ->parent_title->toBe('Imaginary Tunes')
             ->grandparent_title->toBe('The Placeholder Band')
+            ->details_synced_at->not->toBeNull()
             ->and($track->versions()->sole())->audio_codec->toBe('flac')->container->toBe('flac')
             ->and(MediaPart::query()->where('media_item_id', $track->id)->sole()->plex_part_id)->toBe(312200)
-            ->and(MediaStream::query()->count())->toBe(0)
+            ->and(MediaStream::query()->count())->toBe(2)
             ->and(MediaVersion::query()->count())->toBe(2);
         expect(indexedItem($music, '3111')->tags->where('kind', 'genre')->pluck('value')->sort()->values()->all())->toBe(['Dream Pop', 'Indie', 'Rock']);
         Http::assertSentCount(4);
-        Http::assertSent(fn (Request $request): bool => $request->url() === "{$base}/library/metadata/3101,3111,3112?includeGuids=1");
+        Http::assertSent(fn (Request $request): bool => $request->url() === "{$base}/library/metadata/3101,3111,3112,3121,3122?includeGuids=1");
     });
 
     test('gives the same movie on two servers the same merge key', function () {
@@ -741,6 +770,170 @@ describe('incremental sync', function () {
             '2122' => 'show:tmdb:62199:s1e2',
             '2131' => 'show:tvdb:72102:s1e1',
         ]);
+    });
+});
+
+describe('music details', function () {
+    beforeEach(function () {
+        $this->music = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create(['key' => '3']);
+        $this->changesUrl = fn (int $type): string => PlexFixtures::listUrl($this->server->base_url, '3', $type, filter: '&updatedAt%3E%3E=1798199700');
+        $this->nothingChanged = fn (): PromiseInterface => Http::response(['MediaContainer' => ['size' => 0, 'totalSize' => 0, 'librarySectionID' => 3]]);
+    });
+
+    test('stores the release types, styles, moods, countries and Last.fm listeners of artists, albums and tracks', function () {
+        fakeSyncMusic($this->server->base_url);
+
+        syncLibraryNow($this->music);
+
+        expect(syncedTags(indexedItem($this->music, '3101')))->toBe([
+            'genre' => ['Rock', 'Pop'],
+            'style' => ['Indie Rock', 'Shoegaze'],
+            'mood' => ['Brooding'],
+            'country' => ['Sweden'],
+        ])
+            ->and(syncedTags(indexedItem($this->music, '3111')))->toBe([
+                'genre' => ['Rock', 'Indie', 'Dream Pop'],
+                'style' => ['Shoegaze', 'Dream Pop'],
+                'mood' => ['Wistful', 'Atmospheric'],
+                'format' => ['EP'],
+                'subformat' => ['Live'],
+            ])
+            ->and(syncedTags(indexedItem($this->music, '3121')))->toBe(['genre' => ['Rock'], 'mood' => ['Warm']])
+            ->and(indexedItem($this->music, '3121')->rating_count)->toBe(12480)
+            ->and(indexedItem($this->music, '3122')->rating_count)->toBeNull();
+    });
+
+    test('stores the sample rate, bit depth, channel layout, loudness, gains and peaks of audio streams', function () {
+        fakeSyncMusic($this->server->base_url);
+
+        syncLibraryNow($this->music);
+
+        expect(indexedItem($this->music, '3121')->versions()->sole()->streams()->sole())
+            ->stream_type->toBe(2)
+            ->codec->toBe('flac')
+            ->bitrate->toBe(2904)
+            ->sampling_rate->toBe(96000)
+            ->bit_depth->toBe(24)
+            ->audio_channel_layout->toBe('stereo')
+            ->loudness->toBe(-9.21)
+            ->loudness_range->toBe(6.1)
+            ->gain->toBe(-4.79)
+            ->album_gain->toBe(-5.1)
+            ->peak->toBe(0.988007)
+            ->album_peak->toBe(1.012);
+        expect(indexedItem($this->music, '3122')->versions()->sole()->streams()->sole())
+            ->sampling_rate->toBe(44100)
+            ->bit_depth->toBe(16)
+            ->loudness->toBeNull()
+            ->gain->toBeNull()
+            ->peak->toBeNull();
+    });
+
+    test('drops audio details that do not fit their columns', function () {
+        $long = str_repeat('x', 31);
+        $tracks = PlexFixtures::json('sync/music-metadata');
+        $tracks['MediaContainer']['Metadata'][3]['Media'][0]['Part'][0]['Stream'][0] = [
+            'streamType' => 2, 'codec' => 'flac', 'samplingRate' => -44100, 'bitDepth' => 256, 'audioChannelLayout' => $long,
+            'loudness' => -1000, 'lra' => 999.996, 'gain' => 'NaN', 'albumGain' => -999.99, 'peak' => -0.5, 'albumPeak' => 100,
+        ];
+        fakeSyncMusic($this->server->base_url, ["{$this->server->base_url}/library/metadata/*" => Http::response($tracks)]);
+
+        syncLibraryNow($this->music);
+
+        expect(indexedItem($this->music, '3121')->versions()->sole()->streams()->sole())
+            ->sampling_rate->toBeNull()
+            ->bit_depth->toBeNull()
+            ->audio_channel_layout->toBeNull()
+            ->loudness->toBeNull()
+            ->loudness_range->toBeNull()
+            ->gain->toBeNull()
+            ->album_gain->toBe(-999.99)
+            ->peak->toBeNull()
+            ->album_peak->toBeNull();
+    });
+
+    test('takes the files of tracks from their details, never from the list', function () {
+        fakeSyncMusic($this->server->base_url, [
+            "{$this->server->base_url}/library/metadata/*" => PlexFixtures::metadataFor('sync/music-metadata', deleted: ['3121']),
+        ]);
+
+        syncLibraryNow($this->music);
+
+        expect(indexedItem($this->music, '3121')->versions()->exists())->toBeFalse()
+            ->and(indexedItem($this->music, '3122')->versions()->sole()->plex_media_id)->toBe(31220);
+    });
+
+    test('keeps what only details carry when a list updates an item whose details then cannot be read', function () {
+        $base = $this->server->base_url;
+        $changedAlbum = [...PlexFixtures::json('sync/albums')['MediaContainer']['Metadata'][0], 'updatedAt' => 1798200400, 'Genre' => [['tag' => 'Post-Rock']]];
+        // Listed again inside the change margin, unchanged; lists carry no rating count.
+        $unchangedTrack = PlexFixtures::json('sync/tracks')['MediaContainer']['Metadata'][0];
+        fakeSyncMusic($base, [
+            ($this->changesUrl)(8) => ($this->nothingChanged)(),
+            ($this->changesUrl)(9) => PlexFixtures::response('sync/albums', ['Metadata' => [$changedAlbum], 'size' => 1, 'totalSize' => 1]),
+            ($this->changesUrl)(10) => PlexFixtures::response('sync/tracks', ['Metadata' => [$unchangedTrack], 'size' => 1, 'totalSize' => 1]),
+            "{$base}/library/metadata/3111?*" => Http::response(null, 404),
+        ]);
+        syncLibraryNow($this->music);
+        $this->travelTo(CarbonImmutable::parse('2026-12-25 12:20:00'));
+
+        $run = syncLibraryNow($this->music, SyncKind::Incremental);
+
+        expect($run)->status->toBe(SyncStatus::Completed)->items_updated->toBe(1);
+        Http::assertSent(fn (Request $request): bool => $request->url() === "{$base}/library/metadata/3111?includeGuids=1");
+        expect(syncedTags(indexedItem($this->music, '3111')))->toBe([
+            'style' => ['Shoegaze', 'Dream Pop'],
+            'mood' => ['Wistful', 'Atmospheric'],
+            'format' => ['EP'],
+            'subformat' => ['Live'],
+            'genre' => ['Post-Rock'],
+        ])
+            ->and(indexedItem($this->music, '3121')->rating_count)->toBe(12480);
+    });
+
+    test('replaces the tags, listeners and audio details of a changed track', function () {
+        $base = $this->server->base_url;
+        $listed = [...PlexFixtures::json('sync/tracks')['MediaContainer']['Metadata'][0], 'updatedAt' => 1798200400];
+        $details = [...PlexFixtures::json('sync/music-metadata')['MediaContainer']['Metadata'][3], 'updatedAt' => 1798200400, 'ratingCount' => 13001, 'Mood' => [['tag' => 'Calm']]];
+        unset($details['Genre']);
+        $details['Media'][0]['Part'][0]['Stream'][0] = ['streamType' => 2, 'codec' => 'flac', 'samplingRate' => 48000, 'bitDepth' => 24, 'loudness' => -8];
+        fakeSyncMusic($base, [
+            ($this->changesUrl)(8) => ($this->nothingChanged)(),
+            ($this->changesUrl)(9) => ($this->nothingChanged)(),
+            ($this->changesUrl)(10) => PlexFixtures::response('sync/tracks', ['Metadata' => [$listed], 'size' => 1, 'totalSize' => 1]),
+            "{$base}/library/metadata/3121?*" => Http::response(['MediaContainer' => ['size' => 1, 'librarySectionID' => 3, 'Metadata' => [$details]]]),
+        ]);
+        syncLibraryNow($this->music);
+        $this->travelTo(CarbonImmutable::parse('2026-12-25 12:20:00'));
+
+        syncLibraryNow($this->music, SyncKind::Incremental);
+
+        $track = indexedItem($this->music, '3121');
+        expect(syncedTags($track))->toBe(['mood' => ['Calm']])
+            ->and($track->rating_count)->toBe(13001);
+        expect($track->versions()->sole()->streams()->sole())
+            ->sampling_rate->toBe(48000)
+            ->loudness->toBe(-8.0)
+            ->gain->toBeNull()
+            ->audio_channel_layout->toBeNull();
+    });
+
+    test('reads details again for a track whose files changed', function () {
+        $base = $this->server->base_url;
+        $upgraded = PlexFixtures::json('sync/tracks')['MediaContainer']['Metadata'][1];
+        $upgraded['Media'][0]['Part'][0]['id'] = 312299;
+        fakeSyncMusic($base, [
+            ($this->changesUrl)(8) => ($this->nothingChanged)(),
+            ($this->changesUrl)(9) => ($this->nothingChanged)(),
+            ($this->changesUrl)(10) => PlexFixtures::response('sync/tracks', ['Metadata' => [$upgraded], 'size' => 1, 'totalSize' => 1]),
+        ]);
+        syncLibraryNow($this->music);
+        $this->travelTo(CarbonImmutable::parse('2026-12-25 12:20:00'));
+
+        $run = syncLibraryNow($this->music, SyncKind::Incremental);
+
+        expect($run->items_updated)->toBe(1);
+        Http::assertSent(fn (Request $request): bool => $request->url() === "{$base}/library/metadata/3122?includeGuids=1");
     });
 });
 

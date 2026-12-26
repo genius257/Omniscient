@@ -2,17 +2,19 @@
 
 namespace App\Services\ItemPage;
 
+use App\Contracts\ServerItem;
 use App\Enums\MediaItemType;
 use App\Models\MediaItem;
-use App\Models\MediaItemTag;
 use App\Models\MediaVersion;
 use App\Support\MediaCard;
+use Illuminate\Support\Collection;
 
 /**
  * The hero of an item page: artwork, title and the key facts per type (`meta` first line, `meta2` muted
  * second line, `highlights` as pills), plus links to the metadata sites the item is matched on. A line is a
  * list of parts (joined by " · "), each a list of segments (joined by ", ": the genres); facts the item's
- * library tab can filter by link there (`FilterLinks`).
+ * library tab can filter by link there (`FilterLinks`). Lists of tags in a hero line (genres, styles, moods,
+ * countries) show at most three values each, so the lines stay short on phones.
  *
  * @phpstan-import-type HeroText from FilterLinks
  *
@@ -20,7 +22,8 @@ use App\Support\MediaCard;
  */
 final class HeroPresenter
 {
-    private const int MAX_GENRES = 3;
+    /** Values per kind of tag in a hero line. */
+    private const int MAX_TAGS = 3;
 
     public function __construct(private readonly VersionsPresenter $versions) {}
 
@@ -94,6 +97,7 @@ final class HeroPresenter
             ],
             MediaItemType::Album => [
                 [FilterLinks::plain($family->artist->title ?? $item->parent_title)],
+                array_map(FilterLinks::plain(...), self::releaseTypes($item)),
                 [$links->year($item->year)],
                 [FilterLinks::plain(Formats::count($family->children->count(), 'track'))],
                 [FilterLinks::plain(Formats::duration((int) $family->children->sum('duration')))],
@@ -107,8 +111,9 @@ final class HeroPresenter
     }
 
     /**
-     * Audience rating, an album's genres (its first line names the artist instead), the studio or record
-     * label, and when the item was added.
+     * A track's disc and number, the audience rating, an album's genres, styles and moods (its first line
+     * names the artist instead) or an artist's styles and countries, the studio or record label, and when the
+     * item was added.
      *
      * @return list<list<HeroText>>
      */
@@ -117,11 +122,39 @@ final class HeroPresenter
         $item = $family->item;
 
         return self::parts([
+            [FilterLinks::plain($item->type === MediaItemType::Track ? self::trackPosition($item) : null)],
             [FilterLinks::plain($item->audience_rating === null ? null : 'Audience rating '.number_format((float) $item->audience_rating, 1))],
-            $item->type === MediaItemType::Album ? $this->genres($item, $links) : [],
+            ...match ($item->type) {
+                MediaItemType::Album => [$this->genres($item, $links), self::plainTags($item, ServerItem::STYLE), self::plainTags($item, ServerItem::MOOD)],
+                MediaItemType::Artist => [self::plainTags($item, ServerItem::STYLE), self::plainTags($item, ServerItem::COUNTRY)],
+                default => [],
+            },
             [$links->studio($item->studio)],
             [FilterLinks::plain($item->plex_added_at === null ? null : 'Added '.Formats::date($item->plex_added_at))],
         ]);
+    }
+
+    /**
+     * An album's release type: its formats, then its subformats ("EP", "Live"). None when the album is not in
+     * the index.
+     *
+     * @return list<string>
+     */
+    public static function releaseTypes(?MediaItem $album): array
+    {
+        return $album === null ? [] : [...$album->tagValues(ServerItem::FORMAT), ...$album->tagValues(ServerItem::SUBFORMAT)];
+    }
+
+    /**
+     * "Disc 1, track 3", or "Track 3" without a disc number.
+     */
+    private static function trackPosition(MediaItem $track): ?string
+    {
+        return match (true) {
+            $track->index === null => null,
+            $track->parent_index === null => "Track {$track->index}",
+            default => "Disc {$track->parent_index}, track {$track->index}",
+        };
     }
 
     /**
@@ -137,7 +170,7 @@ final class HeroPresenter
                 FilterLinks::plain(Formats::count($family->children->count(), 'season')),
                 FilterLinks::plain($this->episodeCount($family)),
             ]),
-            MediaItemType::Album => self::segments([FilterLinks::plain($this->sharedFormat($family))]),
+            MediaItemType::Album => self::segments([FilterLinks::plain($this->sharedFormat($family)), FilterLinks::plain($this->sharedResolution($family))]),
             MediaItemType::Track => self::segments([$links->format($item->versions->first()?->audio_codec)]),
             MediaItemType::Season, MediaItemType::Artist => [],
         };
@@ -182,11 +215,35 @@ final class HeroPresenter
      */
     private function sharedFormat(ItemFamily $family): ?string
     {
-        $formats = $family->children
-            ->map(fn (MediaItem $track): ?string => Formats::codec($track->versions->first()?->audio_codec))
-            ->unique();
+        return self::shared($family->children->map(fn (MediaItem $track): ?string => Formats::codec($track->versions->first()?->audio_codec)));
+    }
 
-        return $formats->count() === 1 ? $formats->first() : null;
+    /**
+     * The bit depth and sample rate of an album's tracks ("24-bit 96 kHz") when they all share both, from the
+     * main audio stream of each track's first version.
+     */
+    private function sharedResolution(ItemFamily $family): ?string
+    {
+        return self::shared($family->children->map(function (MediaItem $track): ?string {
+            $version = $track->versions->first();
+            $stream = $version === null ? null : $this->versions->mainAudioStream($version);
+            $bitDepth = Formats::bitDepth($stream?->bit_depth);
+            $sampleRate = Formats::sampleRate($stream?->sampling_rate);
+
+            return $bitDepth === null || $sampleRate === null ? null : "{$bitDepth} {$sampleRate}";
+        }));
+    }
+
+    /**
+     * The value every entry has, or null when they differ or have none.
+     *
+     * @param  Collection<int, covariant string|null>  $values
+     */
+    private static function shared(Collection $values): ?string
+    {
+        $distinct = $values->unique();
+
+        return $distinct->count() === 1 ? $distinct->first() : null;
     }
 
     /**
@@ -249,11 +306,17 @@ final class HeroPresenter
      */
     private function genres(MediaItem $item, FilterLinks $links): array
     {
-        return array_values($item->tags
-            ->where('kind', 'genre')
-            ->take(self::MAX_GENRES)
-            ->map(fn (MediaItemTag $tag): ?array => $links->genre($tag->value))
-            ->all());
+        return array_map($links->genre(...), array_slice($item->tagValues(ServerItem::GENRE), 0, self::MAX_TAGS));
+    }
+
+    /**
+     * Up to three values of a kind of tag no filter offers (styles, moods, countries), one segment each.
+     *
+     * @return list<HeroText|null>
+     */
+    private static function plainTags(MediaItem $item, string $kind): array
+    {
+        return array_map(FilterLinks::plain(...), array_slice($item->tagValues($kind), 0, self::MAX_TAGS));
     }
 
     /**

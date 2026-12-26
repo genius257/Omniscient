@@ -26,3 +26,89 @@ test('HDR comes from the video stream', function (array $stream, ?string $expect
     'SDR' => [['colorTrc' => 'bt709', 'DOVIPresent' => false], null],
     'unknown' => [[], null],
 ]);
+
+test('maps every kind of tag in the server\'s order, trimmed and once each, leaving out kinds without values', function () {
+    $item = PlexItemMapper::item([
+        'ratingKey' => '3111',
+        'type' => 'album',
+        'Genre' => [['tag' => 'Rock'], ['tag' => ' Indie '], ['tag' => 'Rock']],
+        'Collection' => [['tag' => 'Favourites']],
+        'Style' => [['tag' => 'Shoegaze'], ['tag' => 'Dream Pop']],
+        'Mood' => [['tag' => 'Wistful'], ['tag' => '']],
+        'Format' => [['tag' => 'EP']],
+        'Subformat' => [['tag' => 'Live'], ['tag' => 'Remix']],
+        'Country' => [['tag' => 'Sweden']],
+        'Label' => [['tag' => 'Not a tag kind']],
+    ]);
+
+    expect($item?->tags)->toBe([
+        'genre' => ['Rock', 'Indie'],
+        'collection' => ['Favourites'],
+        'style' => ['Shoegaze', 'Dream Pop'],
+        'mood' => ['Wistful'],
+        'format' => ['EP'],
+        'subformat' => ['Live', 'Remix'],
+        'country' => ['Sweden'],
+    ]);
+    expect(PlexItemMapper::item(['ratingKey' => '3112', 'type' => 'album', 'Mood' => [['tag' => ' ']]])?->tags)->toBe([]);
+});
+
+test('reads the rating count and the audio details of a stream from numbers and from strings', function (array $values) {
+    $track = PlexItemMapper::item([
+        'ratingKey' => '3121',
+        'type' => 'track',
+        'ratingCount' => $values[0],
+        'Media' => [['id' => 1, 'Part' => [['id' => 2, 'Stream' => [[
+            'streamType' => 2,
+            'codec' => 'flac',
+            'samplingRate' => $values[1],
+            'bitDepth' => $values[2],
+            'audioChannelLayout' => ' 5.1(side) ',
+            'loudness' => $values[3],
+            'lra' => $values[4],
+            'gain' => $values[5],
+            'albumGain' => $values[6],
+            'peak' => $values[7],
+            'albumPeak' => $values[8],
+        ]]]]]],
+    ]);
+
+    expect($track?->ratingCount)->toBe(12480);
+    expect($track?->versions[0]->streams[0])
+        ->samplingRate->toBe(96000)
+        ->bitDepth->toBe(24)
+        ->audioChannelLayout->toBe('5.1(side)')
+        ->loudness->toBe(-9.21)
+        ->loudnessRange->toBe(6.1)
+        ->gain->toBe(-4.79)
+        ->albumGain->toBe(5.0)
+        ->peak->toBe(0.988007)
+        ->albumPeak->toBe(1.012);
+})->with([
+    'numbers' => [[12480, 96000, 24, -9.21, 6.1, -4.79, 5, 0.988007, 1.012]],
+    'strings' => [['12480', '96000', '24', '-9.21', '6.1', '-4.79', '5', '0.988007', '1.012']],
+]);
+
+test('leaves out audio details that are missing or not numbers, and reads none from video streams', function () {
+    $item = PlexItemMapper::item([
+        'ratingKey' => '3122',
+        'type' => 'track',
+        'ratingCount' => 'many',
+        'Media' => [['id' => 1, 'Part' => [['id' => 2, 'Stream' => [
+            ['streamType' => 2, 'codec' => 'mp3', 'loudness' => 'loud', 'lra' => '', 'gain' => null, 'peak' => '1e999', 'audioChannelLayout' => ' '],
+            ['streamType' => 1, 'codec' => 'hevc', 'bitDepth' => 10, 'samplingRate' => 48000, 'loudness' => -9],
+        ]]]]],
+    ]);
+
+    expect($item?->ratingCount)->toBeNull();
+    expect($item?->versions[0]->streams)->toHaveCount(2)->each(fn ($stream) => $stream
+        ->samplingRate->toBeNull()
+        ->bitDepth->toBeNull()
+        ->audioChannelLayout->toBeNull()
+        ->loudness->toBeNull()
+        ->loudnessRange->toBeNull()
+        ->gain->toBeNull()
+        ->albumGain->toBeNull()
+        ->peak->toBeNull()
+        ->albumPeak->toBeNull());
+});

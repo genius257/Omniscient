@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $leaf_count
  * @property int|null $child_count
  * @property string|null $audience_rating
+ * @property int|null $rating_count how many people rated the item (Plex `ratingCount`; Last.fm listeners of a track)
  * @property string|null $thumb
  * @property string|null $art
  * @property CarbonImmutable|null $plex_added_at
@@ -75,6 +76,7 @@ class MediaItem extends Model
             'details_synced_at' => 'datetime',
             'needs_details' => 'boolean',
             'total_size' => 'integer',
+            'rating_count' => 'integer',
         ];
     }
 
@@ -118,6 +120,20 @@ class MediaItem extends Model
     public function people(): HasMany
     {
         return $this->hasMany(MediaItemPerson::class)->orderBy('position');
+    }
+
+    /**
+     * The distinct values of one kind of the item's tags (see ServerItem's kinds), in stored order.
+     *
+     * @return list<string>
+     */
+    public function tagValues(string $kind): array
+    {
+        return array_values($this->tags
+            ->where('kind', $kind)
+            ->map(fn (MediaItemTag $tag): string => $tag->value)
+            ->unique()
+            ->all());
     }
 
     /**

@@ -50,6 +50,18 @@ final class DemoWords
 
     public const array MUSIC_GENRES = ['Rock', 'Pop', 'Electronic', 'Jazz', 'Classical', 'Folk', 'Hip-Hop', 'Ambient', 'Metal', 'Soul', 'Country', 'Soundtrack'];
 
+    public const array MUSIC_STYLES = [
+        'Synthpop', 'Dream Pop', 'Shoegaze', 'Post-Rock', 'Indie Folk', 'Trip Hop', 'Chillwave', 'Art Rock',
+        'Neo-Soul', 'Downtempo', 'Krautrock', 'Baroque Pop', 'Hard Bop', 'Minimalism', 'Lo-Fi',
+    ];
+
+    public const array MOODS = [
+        'Wistful', 'Atmospheric', 'Warm', 'Brooding', 'Playful', 'Euphoric', 'Melancholy', 'Reflective',
+        'Energetic', 'Dreamy', 'Tense', 'Gentle', 'Hopeful', 'Bittersweet',
+    ];
+
+    public const array COUNTRIES = ['Sweden', 'Denmark', 'Norway', 'Iceland', 'United Kingdom', 'Japan', 'Canada', 'Germany', 'France', 'Australia'];
+
     public const array STUDIOS = ['Lanternlight Pictures', 'Northwind Films', 'Copperfield Studios', 'Glasshouse Media', 'Meridian Arc', 'Paper Crane Productions'];
 
     public const array NETWORKS = ['Channel Ember', 'Harborline', 'Velvet Network', 'Tidewater TV', 'Atlas One'];

@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Audio and subtitle language filters also find streams with an unknown language and items with no audio or no subtitles.
 - Sort by size and a Size column on the show, artist, album and track tabs; a show, artist or album counts all its files. Sizes appear after the next sync.
 - Cast and crew show their photos from Plex, served and cached by Omniscient like posters.
+- Track pages show a Tags card (album artist, release type, genres, styles, moods, record label, Last.fm listeners) and an Audio card (codec, sample rate, bit depth, bitrate, channels, loudness, ReplayGain).
+- Album pages show the release type, styles, moods and the bit depth and sample rate shared by all tracks; track rows show bit depth and sample rate, with a featured artist under the title. Artist pages show styles and country.
 
 ### Changed
 
@@ -53,5 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Library sync now also stores cast and crew and more stream details (titles, languages, bitrates, frame rates, and forced and hearing-impaired subtitles). The first sync after updating reads every item's details again, so it takes longer than usual.
 - Searching for actors, directors and writers in the filter is faster on large libraries.
 - The last step of each sync adds up file sizes; the Sync tab shows it as "Adding up file sizes".
+- Library sync now reads the full details of music tracks too. The first sync after updating reads every artist, album and track once, so it takes longer than usual on large music libraries.
 
 [Unreleased]: https://github.com/genius257/Omniscient/commits/main

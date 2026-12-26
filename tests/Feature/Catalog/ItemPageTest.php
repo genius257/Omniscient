@@ -61,6 +61,31 @@ function itemPageDetails(MediaItem $item, array $genres = [], array $ids = [], a
 }
 
 /**
+ * Tags of an item as kind => values, stored in the given order.
+ *
+ * @param  array<string, list<string>>  $tags
+ */
+function itemPageTags(MediaItem $item, array $tags): void
+{
+    foreach ($tags as $kind => $values) {
+        foreach ($values as $value) {
+            MediaItemTag::query()->create(['media_item_id' => $item->id, 'kind' => $kind, 'value' => $value]);
+        }
+    }
+}
+
+/**
+ * The main audio stream of a music file: FLAC in 24-bit 96 kHz unless overridden.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function itemPageAudio(array $overrides = []): array
+{
+    return ['stream_type' => ServerItemStream::AUDIO, 'codec' => 'flac', 'channels' => 2, 'is_default' => true, 'sampling_rate' => 96_000, 'bit_depth' => 24, ...$overrides];
+}
+
+/**
  * A version of an item with its files and streams, stored in the given order.
  *
  * @param  array<string, mixed>  $version
@@ -288,6 +313,7 @@ test('shows a movie with its key facts, links and every version in one media tab
             ],
         ])
         ->where('availableOn', [])
+        ->where('cards', [])
         ->where('children', null)
         ->where('people', ['cast' => [], 'crew' => []])
         ->where('folders', null)
@@ -651,6 +677,142 @@ test('shows a track with its artist, album and one audio row from its version', 
             'streams' => [['kind' => 'audio', 'label' => 'Audio', 'codec' => 'FLAC', 'details' => 'Stereo · 1,411 kb/s', 'language' => null, 'flags' => []]],
             'files' => null,
         ]]));
+});
+
+test('shows the tags and audio details of a track in two cards and its disc and number under the hero', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    ['album' => $album, 'tracks' => [$guest]] = itemPageAlbum($library);
+    itemPageTags($album, ['format' => ['EP'], 'subformat' => ['Live'], 'style' => ['Synthpop', 'Dream Pop'], 'mood' => ['Wistful', 'Atmospheric']]);
+    itemPageTags($guest, ['mood' => ['Warm']]);
+    $guest->update(['rating_count' => 12_480]);
+    $guest->versions()->sole()->streams()->create(itemPageAudio([
+        'bitrate' => 2_904, 'audio_channel_layout' => 'stereo', 'loudness' => -9.21, 'loudness_range' => 6.1, 'gain' => -4.79, 'album_gain' => 1.2,
+    ]));
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $guest));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('item.meta2', [[itemPagePlain('Disc 2, track 1')], [itemPagePlain('Added 2024-05-12')]])
+        ->where('cards', [
+            ['title' => 'Tags', 'rows' => [
+                ['label' => 'Album artist', 'values' => [itemPagePlain('The Placeholder Band')]],
+                ['label' => 'Release type', 'values' => [itemPagePlain('EP'), itemPagePlain('Live')]],
+                ['label' => 'Genres', 'values' => [itemPagePlain('Rock'), itemPagePlain('Indie')]],
+                ['label' => 'Styles', 'values' => [itemPagePlain('Synthpop'), itemPagePlain('Dream Pop')]],
+                ['label' => 'Moods', 'values' => [itemPagePlain('Warm')]],
+                ['label' => 'Record label', 'values' => [itemPagePlain('Fake Records')]],
+                ['label' => 'Last.fm listeners', 'values' => [itemPagePlain('12,480')]],
+            ]],
+            ['title' => 'Audio', 'rows' => [
+                ['label' => 'Codec', 'values' => [itemPageLinked('FLAC', "/libraries/{$library->id}/tracks?audio_codec[]=flac", 'Tracks in FLAC')]],
+                ['label' => 'Sample rate', 'values' => [itemPagePlain('96 kHz')]],
+                ['label' => 'Bit depth', 'values' => [itemPagePlain('24-bit')]],
+                ['label' => 'Bitrate', 'values' => [itemPagePlain('2,904 kb/s')]],
+                ['label' => 'Channels', 'values' => [itemPagePlain('Stereo')]],
+                ['label' => 'Loudness', 'values' => [itemPagePlain('-9.2 LUFS'), itemPagePlain('range 6.1 LU')]],
+                ['label' => 'ReplayGain', 'values' => [itemPagePlain('track -4.8 dB'), itemPagePlain('album +1.2 dB')]],
+            ]],
+        ]));
+});
+
+test('takes a track\'s own genres over its album\'s and leaves out the album artist when the track names no other', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    ['tracks' => [, $second]] = itemPageAlbum($library);
+    itemPageTags($second, ['genre' => ['Ambient']]);
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $second));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('cards.0', ['title' => 'Tags', 'rows' => [
+        ['label' => 'Genres', 'values' => [itemPagePlain('Ambient')]],
+        ['label' => 'Record label', 'values' => [itemPagePlain('Fake Records')]],
+    ]]));
+});
+
+test('fills the audio card from the version until the track\'s streams are read, and leaves out cards without rows', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    $loose = ['parent_rating_key' => '999001', 'grandparent_rating_key' => '999000', 'parent_index' => null, 'index' => 4];
+    $unread = itemPageItem($library, MediaItemType::Track, $loose);
+    itemPageVersion($unread, ['audio_codec' => 'mp3', 'audio_channels' => 2, 'bitrate' => 320]);
+    $fileless = itemPageItem($library, MediaItemType::Track, $loose);
+
+    $unreadPage = $this->actingAs($this->viewer)->get(route('items.show', $unread));
+    $filelessPage = $this->actingAs($this->viewer)->get(route('items.show', $fileless));
+
+    $unreadPage->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('item.meta2', [[itemPagePlain('Track 4')], [itemPagePlain('Added 2024-05-12')]])
+        ->where('cards', [['title' => 'Audio', 'rows' => [
+            ['label' => 'Codec', 'values' => [itemPageLinked('MP3', "/libraries/{$library->id}/tracks?audio_codec[]=mp3", 'Tracks in MP3')]],
+            ['label' => 'Bitrate', 'values' => [itemPagePlain('320 kb/s')]],
+            ['label' => 'Channels', 'values' => [itemPagePlain('Stereo')]],
+        ]]]));
+    $filelessPage->assertOk()->assertInertia(fn (Assert $page) => $page->where('cards', []));
+});
+
+test('shows an album\'s release type, up to three styles and moods, and the bit depth and sample rate all its tracks share', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    ['album' => $album, 'tracks' => [$guest, $second, $first]] = itemPageAlbum($library);
+    itemPageTags($album, [
+        'format' => ['EP'],
+        'subformat' => ['Live'],
+        'style' => ['Synthpop', 'Dream Pop', 'Shoegaze', 'Chillwave'],
+        'mood' => ['Wistful', 'Atmospheric', 'Warm', 'Reflective'],
+    ]);
+    foreach ([$guest, $second, $first] as $track) {
+        $track->versions()->sole()->streams()->create(itemPageAudio());
+    }
+    $tab = "/libraries/{$library->id}/albums";
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $album));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('item.meta', [
+            [itemPagePlain('The Placeholder Band')],
+            [itemPagePlain('EP'), itemPagePlain('Live')],
+            [itemPageLinked('2020', "{$tab}?year_min=2020&year_max=2020", 'Albums from 2020')],
+            [itemPagePlain('3 tracks')],
+            [itemPagePlain('11 min')],
+        ])
+        ->where('item.meta2', [
+            [itemPageLinked('Rock', "{$tab}?genre[]=Rock", 'Albums in Rock'), itemPageLinked('Indie', "{$tab}?genre[]=Indie", 'Albums in Indie')],
+            [itemPagePlain('Synthpop'), itemPagePlain('Dream Pop'), itemPagePlain('Shoegaze')],
+            [itemPagePlain('Wistful'), itemPagePlain('Atmospheric'), itemPagePlain('Warm')],
+            [itemPageLinked('Fake Records', "{$tab}?studio[]=Fake%20Records", 'Albums from Fake Records')],
+            [itemPagePlain('Added 2024-05-12')],
+        ])
+        ->where('item.highlights', [itemPagePlain('FLAC'), itemPagePlain('24-bit 96 kHz')])
+        ->where('children.discs.0.tracks.0.format', 'FLAC 24/96 · 1,411 kb/s')
+        ->where('children.discs.1.tracks.0.artist', 'A Guest Singer'));
+});
+
+test('leaves out the album pills that differ between tracks and shows lossy formats without bit depth', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    ['album' => $album, 'tracks' => [$guest, $second, $first]] = itemPageAlbum($library);
+    $first->versions()->sole()->streams()->create(itemPageAudio(['sampling_rate' => 44_100, 'bit_depth' => 16]));
+    $second->versions()->sole()->streams()->create(itemPageAudio());
+    $guest->versions()->sole()->update(['audio_codec' => 'mp3', 'bitrate' => 320]);
+    $guest->versions()->sole()->streams()->create(itemPageAudio(['codec' => 'mp3', 'sampling_rate' => 44_100, 'bit_depth' => null]));
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $album));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('item.highlights', [])
+        ->where('children.discs.0.tracks.0.format', 'FLAC 16/44.1 · 1,411 kb/s')
+        ->where('children.discs.0.tracks.1.format', 'FLAC 24/96 · 1,411 kb/s')
+        ->where('children.discs.1.tracks.0.format', 'MP3 · 320 kb/s'));
+});
+
+test('shows up to three styles and the countries of an artist on the second hero line', function () {
+    $library = Library::factory()->for($this->server)->ofType(LibraryType::Music)->create();
+    $artist = itemPageItem($library, MediaItemType::Artist, ['title' => 'The Placeholder Band']);
+    itemPageTags($artist, ['genre' => ['Rock'], 'style' => ['Indie Rock', 'Shoegaze', 'Dream Pop', 'Noise Pop'], 'country' => ['Sweden'], 'mood' => ['Brooding']]);
+
+    $response = $this->actingAs($this->viewer)->get(route('items.show', $artist));
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('item.meta2', [
+        [itemPagePlain('Indie Rock'), itemPagePlain('Shoegaze'), itemPagePlain('Dream Pop')],
+        [itemPagePlain('Sweden')],
+        [itemPagePlain('Added 2024-05-12')],
+    ]));
 });
 
 test('lists the copies of a title on every server in libraries the viewer may see', function () {

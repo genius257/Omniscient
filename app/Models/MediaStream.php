@@ -25,6 +25,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $frame_rate video streams: exact frames per second, e.g. "23.976"
  * @property bool $is_forced
  * @property bool $is_hearing_impaired SDH subtitles
+ * @property int|null $sampling_rate audio streams: Hz, e.g. 44100
+ * @property int|null $bit_depth audio streams: e.g. 24 (lossy codecs have none)
+ * @property string|null $audio_channel_layout audio streams: e.g. "stereo" or "5.1(side)"
+ * @property float|null $loudness audio streams: integrated loudness in LUFS, e.g. -9.21
+ * @property float|null $loudness_range audio streams: loudness range in LU
+ * @property float|null $gain audio streams: ReplayGain-style track gain in dB
+ * @property float|null $album_gain audio streams: ReplayGain-style album gain in dB
+ * @property float|null $peak audio streams: track peak, 1 is full scale (may exceed 1)
+ * @property float|null $album_peak audio streams: album peak, like `peak`
  * @property-read MediaVersion $version
  */
 #[Guarded(['id'])]
@@ -42,6 +51,12 @@ class MediaStream extends Model
             'is_external' => 'boolean',
             'is_forced' => 'boolean',
             'is_hearing_impaired' => 'boolean',
+            'loudness' => 'float',
+            'loudness_range' => 'float',
+            'gain' => 'float',
+            'album_gain' => 'float',
+            'peak' => 'float',
+            'album_peak' => 'float',
         ];
     }
 

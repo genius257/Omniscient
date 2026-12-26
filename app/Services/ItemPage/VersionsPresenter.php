@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The media info table: an item's versions, numbered 1..n, each with its streams (video, audio, subtitles,
- * then in the server's order) and, for admins, its files (SPEC Q10). Versions without stream details (tracks,
- * whose details are never read, or items not read yet) get rows built from the version itself.
+ * then in the server's order) and, for admins, its files (SPEC Q10). Versions without stream details (items
+ * whose details were not read yet) get rows built from the version itself.
  *
  * @phpstan-type StreamRow array{kind: 'video'|'audio'|'subtitle', label: string, codec: string, details: string|null, language: string|null, flags: list<string>}
  * @phpstan-type FileRow array{path: string, size: string|null}
@@ -73,8 +73,7 @@ final class VersionsPresenter
      */
     public function mainAudio(MediaVersion $version): ?array
     {
-        $audio = $version->streams->where('stream_type', ServerItemStream::AUDIO);
-        $stream = $audio->firstWhere('is_default', true) ?? $audio->first();
+        $stream = $this->mainAudioStream($version);
 
         if ($stream === null) {
             $codec = $version->audio_codec;
@@ -95,6 +94,16 @@ final class VersionsPresenter
             'codec' => $codec,
             'channels' => $channels,
         ];
+    }
+
+    /**
+     * A version's default audio stream, else its first; null without stream details.
+     */
+    public function mainAudioStream(MediaVersion $version): ?MediaStream
+    {
+        $audio = $version->streams->where('stream_type', ServerItemStream::AUDIO);
+
+        return $audio->firstWhere('is_default', true) ?? $audio->first();
     }
 
     /**

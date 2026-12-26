@@ -417,6 +417,7 @@ final class DemoCatalog
         $albums = $this->words->int(1, 5);
         $artistKey = $this->nextRatingKey($library);
         $genres = $this->words->some(DemoWords::MUSIC_GENRES, 1, 2);
+        $styles = $this->words->some(DemoWords::MUSIC_STYLES, 1, 4);
         $tracksPerAlbum = [];
 
         for ($a = 0; $a < $albums; $a++) {
@@ -440,9 +441,11 @@ final class DemoCatalog
         }
 
         $this->tags($artistId, 'genre', $genres);
+        $this->tags($artistId, 'style', $styles);
+        $this->tags($artistId, 'country', $this->words->chance(0.9) ? [$this->words->pick(DemoWords::COUNTRIES)] : []);
 
         foreach ($tracksPerAlbum as $tracks) {
-            $this->album($library, $artistKey, $name, $tracks, $genres, $matched, featuring: $this->words->chance(0.15));
+            $this->album($library, $artistKey, $name, $tracks, $genres, $styles, $matched, featuring: $this->words->chance(0.15));
         }
     }
 
@@ -462,14 +465,19 @@ final class DemoCatalog
         ]);
 
         for ($a = 0; $a < $albums; $a++) {
-            $this->album($library, $artistKey, 'Various Artists', 12, ['Pop'], matched: true, featuring: false, compilation: true);
+            $this->album($library, $artistKey, 'Various Artists', 12, ['Pop'], ['Synthpop', 'Dream Pop'], matched: true, featuring: false, compilation: true);
         }
     }
 
     /**
+     * An album with its release type, styles (some of the artist's) and moods, and its tracks: each with one
+     * file whose audio stream has the album's format (lossless in 16/44.1 or 24/96, lossy without a bit depth)
+     * and, mostly, loudness and gains; some tracks have their own moods and a Last.fm listener count.
+     *
      * @param  list<string>  $genres
+     * @param  list<string>  $styles
      */
-    private function album(Library $library, string $artistKey, string $artist, int $tracks, array $genres, bool $matched, bool $featuring, bool $compilation = false): void
+    private function album(Library $library, string $artistKey, string $artist, int $tracks, array $genres, array $styles, bool $matched, bool $featuring, bool $compilation = false): void
     {
         $title = $this->words->pick(DemoWords::ADJECTIVES).' '.$this->words->pick(DemoWords::NOUNS);
         $year = $this->year();
@@ -480,6 +488,9 @@ final class DemoCatalog
         $codec = $this->words->weighted(['flac' => 45, 'alac' => 8, 'mp3' => 25, 'aac' => 12, 'opus' => 3, 'vorbis' => 2, 'pcm' => 3, 'dsd_lsbf' => 1, 'ape' => 1]);
         $hiRes = $codec === 'flac' && $this->words->chance(0.2);
         $added = $this->addedAt();
+        $analysed = $this->words->chance(0.85);
+        $albumLoudness = $this->words->int(-160, -55) / 10;
+        $albumPeak = $this->words->int(950, 1100) / 1000;
 
         $albumId = $this->item($library, [
             'rating_key' => $albumKey,
@@ -502,6 +513,10 @@ final class DemoCatalog
         }
 
         $this->tags($albumId, 'genre', $genres);
+        $this->tags($albumId, 'style', $this->words->some($styles, 1, count($styles)));
+        $this->tags($albumId, 'mood', $this->words->some(DemoWords::MOODS, 2, 5));
+        $this->tags($albumId, 'format', [$compilation ? 'Compilation' : $this->words->weighted(['Album' => 75, 'EP' => 15, 'Single' => 10])]);
+        $this->tags($albumId, 'subformat', $this->words->chance(0.15) ? [$this->words->pick(['Live', 'Remix', 'Demo', 'Mixtape'])] : []);
         $perDisc = (int) ceil($tracks / $discs);
 
         for ($t = 0; $t < $tracks; $t++) {
@@ -536,8 +551,13 @@ final class DemoCatalog
                 'index' => $index,
                 'parent_index' => $disc,
                 'duration' => $duration,
+                'rating_count' => $matched && $this->words->chance(0.6) ? $this->words->int(40, 250_000) : null,
                 'plex_added_at' => $added,
             ]);
+
+            if ($this->words->chance(0.3)) {
+                $this->tags($trackId, 'mood', $this->words->some(DemoWords::MOODS, 1, 2));
+            }
 
             $container = match ($codec) {
                 'alac', 'aac' => 'm4a',
@@ -554,6 +574,32 @@ final class DemoCatalog
                 'duration' => $duration,
             ]);
             $this->part($versionId, $trackId, sprintf('/music/%s/%s/%02d - %s.%s', $artist, $title, $index, $trackTitle, $container), (int) ($bitrate * 125 * $duration / 1000), $container, $duration);
+            $loudness = $albumLoudness + $this->words->int(-15, 15) / 10;
+            $this->stream($versionId, 2, [
+                'codec' => $codec,
+                'channels' => 2,
+                'is_default' => true,
+                'bitrate' => $bitrate,
+                'sampling_rate' => match ($codec) {
+                    'dsd_lsbf' => 2_822_400,
+                    'opus' => 48_000,
+                    default => $hiRes ? 96_000 : 44_100,
+                },
+                'bit_depth' => match ($codec) {
+                    'flac', 'alac', 'pcm', 'ape' => $hiRes ? 24 : 16,
+                    default => null,
+                },
+                'audio_channel_layout' => 'stereo',
+                ...$analysed ? [
+                    'loudness' => round($loudness, 2),
+                    'loudness_range' => $this->words->int(25, 140) / 10,
+                    // ReplayGain-style gains towards a -14 LUFS target.
+                    'gain' => round(-14 - $loudness, 2),
+                    'album_gain' => round(-14 - $albumLoudness, 2),
+                    'peak' => min($albumPeak, $this->words->int(700, 1050) / 1000),
+                    'album_peak' => $albumPeak,
+                ] : [],
+            ]);
         }
     }
 
@@ -772,6 +818,7 @@ final class DemoCatalog
             'leaf_count' => $values['leaf_count'] ?? null,
             'child_count' => $values['child_count'] ?? null,
             'audience_rating' => $values['audience_rating'] ?? null,
+            'rating_count' => $values['rating_count'] ?? null,
             'thumb' => null,
             'art' => null,
             'plex_added_at' => $added,
@@ -931,6 +978,15 @@ final class DemoCatalog
             'bitrate' => $values['bitrate'] ?? null,
             'is_forced' => $values['is_forced'] ?? false,
             'is_hearing_impaired' => $values['is_hearing_impaired'] ?? false,
+            'sampling_rate' => $values['sampling_rate'] ?? null,
+            'bit_depth' => $values['bit_depth'] ?? null,
+            'audio_channel_layout' => $values['audio_channel_layout'] ?? null,
+            'loudness' => $values['loudness'] ?? null,
+            'loudness_range' => $values['loudness_range'] ?? null,
+            'gain' => $values['gain'] ?? null,
+            'album_gain' => $values['album_gain'] ?? null,
+            'peak' => $values['peak'] ?? null,
+            'album_peak' => $values['album_peak'] ?? null,
         ];
     }
 

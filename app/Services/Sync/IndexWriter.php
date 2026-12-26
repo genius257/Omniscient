@@ -36,6 +36,12 @@ class IndexWriter
 
     private const int MAX_TINY_INT = 255;
 
+    /**
+     * Tag kinds a list writes. The others (styles, moods, release types, countries) are written only from
+     * details: lists may lack them, and a list step must not remove what the last details read stored.
+     */
+    private const array LISTED_TAG_KINDS = [ServerItem::GENRE, ServerItem::COLLECTION];
+
     /** TEXT columns hold 65,535 bytes on MariaDB/MySQL. */
     private const int MAX_TEXT_BYTES = 65535;
 
@@ -43,10 +49,10 @@ class IndexWriter
 
     /**
      * Upsert one listed page of items of one type and mark them seen by the run. New and changed items (Plex's
-     * updatedAt differs) get their external IDs and tags replaced, and tracks (no details read) their versions
-     * and parts; of types with a details read they are flagged `needs_details`, as are movies and episodes
-     * whose list shows other files than the stored ones. Merge keys of children come from their parents, which
-     * are listed first.
+     * updatedAt differs) get their external IDs, genres and collections replaced; of types with a details read
+     * they are flagged `needs_details`, as are movies, episodes and tracks whose list shows other files than
+     * the stored ones. Versions, other tag kinds and the rating count come only from details. Merge keys of
+     * children come from their parents, which are listed first.
      *
      * @param  list<ServerItem>  $items
      * @return array{added: int, updated: int}
@@ -71,7 +77,7 @@ class IndexWriter
 
         $existing = $existing->keyBy('rating_key');
 
-        $this->upsert($library, $run, $items);
+        $this->upsert($library, $run, $items, fromDetails: false);
 
         $ids = $existing->map(fn (MediaItem $item): int => $item->id)->all()
             + $this->ids($library, array_keys(array_diff_key($items, $existing->all())));
@@ -105,19 +111,15 @@ class IndexWriter
         }
 
         $this->replaceExternalIds($refresh);
-        $this->replaceTags($refresh);
-
-        if ($type->hasFiles() && ! $type->readsDetails()) {
-            $this->replaceVersions(array_filter(array_map(fn (ServerItem $item): ?array => $item->versions, $refresh), is_array(...)));
-        }
+        $this->replaceTags($refresh, self::LISTED_TAG_KINDS);
 
         return ['added' => $added, 'updated' => $updated];
     }
 
     /**
      * Store the full details of items already in the library's index and mark them seen by the run: fields,
-     * merge keys, external IDs, tags and cast and crew, plus versions with parts and streams for types with
-     * files. People are only written from details: lists may carry just some of them. Items the
+     * merge keys, external IDs, every kind of tag and cast and crew, plus versions with parts and streams for
+     * types with files. People are only written from details: lists may carry just some of them. Items the
      * index does not have, of a type the library does not hold, or that the server places in another library
      * are left out (a sweep then removes them). Written items are no longer flagged `needs_details`.
      *
@@ -143,7 +145,7 @@ class IndexWriter
         }
 
         foreach ($types as $type) {
-            $this->upsert($library, $run, array_filter($detailed, fn (ServerItem $item): bool => $item->type === $type));
+            $this->upsert($library, $run, array_filter($detailed, fn (ServerItem $item): bool => $item->type === $type), fromDetails: true);
         }
 
         $this->replaceExternalIds($detailed);
@@ -162,11 +164,11 @@ class IndexWriter
     /**
      * Insert or update items (all of one type) by rating key, with merge keys built on their parents' stored
      * keys, and mark them seen by the run. When a show's or album's merge key changes, its children's keys
-     * are rebuilt too.
+     * are rebuilt too. Fields only details are known to carry (the rating count) are left alone by lists.
      *
      * @param  array<array-key, ServerItem>  $items
      */
-    private function upsert(Library $library, SyncRun $run, array $items): void
+    private function upsert(Library $library, SyncRun $run, array $items, bool $fromDetails): void
     {
         $first = reset($items);
 
@@ -182,7 +184,7 @@ class IndexWriter
         foreach ($items as $item) {
             $parentKey = MergeKeys::parentKeyOf($item);
             $mergeKey = MergeKeys::for($item, $parentKey === null ? null : ($parentMergeKeys[$parentKey] ?? null));
-            $rows[] = $this->itemRow($library, $run, $item, $mergeKey);
+            $rows[] = $this->itemRow($library, $run, $item, $mergeKey, $fromDetails);
 
             if (array_key_exists($item->key, $storedMergeKeys) && $storedMergeKeys[$item->key] !== $mergeKey) {
                 $changedMergeKeys[$item->key] = $mergeKey;
@@ -269,22 +271,30 @@ class IndexWriter
     }
 
     /**
+     * Replace the tags of the given items: every kind, or only the given kinds (the others are kept).
+     *
      * @param  array<int, ServerItem>  $items  keyed by media item id
+     * @param  list<string>|null  $kinds
      */
-    private function replaceTags(array $items): void
+    private function replaceTags(array $items, ?array $kinds = null): void
     {
         if ($items === []) {
             return;
         }
 
         foreach (self::chunks(array_keys($items)) as $chunk) {
-            MediaItemTag::query()->whereIn('media_item_id', $chunk)->delete();
+            MediaItemTag::query()
+                ->whereIn('media_item_id', $chunk)
+                ->when($kinds !== null, fn (Builder $query) => $query->whereIn('kind', $kinds ?? []))
+                ->delete();
         }
 
         $rows = [];
 
         foreach ($items as $id => $item) {
-            foreach (['genre' => $item->genres, 'collection' => $item->collections] as $kind => $values) {
+            $tags = $kinds === null ? $item->tags : array_intersect_key($item->tags, array_flip($kinds));
+
+            foreach ($tags as $kind => $values) {
                 foreach ($values as $value) {
                     $rows[] = ['media_item_id' => $id, 'kind' => $kind, 'value' => self::text($value, 255)];
                 }
@@ -424,6 +434,15 @@ class IndexWriter
                     'is_forced' => $stream->isForced,
                     'is_hearing_impaired' => $stream->isHearingImpaired,
                     'frame_rate' => $stream->frameRate !== null && $stream->frameRate > 0 && $stream->frameRate < 1000 ? round($stream->frameRate, 3) : null,
+                    'sampling_rate' => self::number($stream->samplingRate, self::MAX_INT),
+                    'bit_depth' => self::number($stream->bitDepth, self::MAX_TINY_INT),
+                    'audio_channel_layout' => self::exact($stream->audioChannelLayout, 30),
+                    'loudness' => self::decimal($stream->loudness, 1000, 2),
+                    'loudness_range' => self::decimal($stream->loudnessRange, 1000, 2),
+                    'gain' => self::decimal($stream->gain, 1000, 2),
+                    'album_gain' => self::decimal($stream->albumGain, 1000, 2),
+                    'peak' => self::decimal($stream->peak, 100, 6, signed: false),
+                    'album_peak' => self::decimal($stream->albumPeak, 100, 6, signed: false),
                 ];
             }
         }
@@ -433,8 +452,8 @@ class IndexWriter
     }
 
     /**
-     * Movies and episodes (with details read before) whose listed part IDs differ from the stored ones, for
-     * example after a file was upgraded or a version added.
+     * Movies, episodes and tracks (with details read before) whose listed part IDs differ from the stored ones,
+     * for example after a file was upgraded or a version added.
      *
      * @param  array<array-key, ServerItem>  $items  keyed by rating key
      * @param  array<array-key, int>  $storedIds  rating key => media item id
@@ -533,7 +552,7 @@ class IndexWriter
     /**
      * @return array<string, mixed>
      */
-    private function itemRow(Library $library, SyncRun $run, ServerItem $item, ?string $mergeKey): array
+    private function itemRow(Library $library, SyncRun $run, ServerItem $item, ?string $mergeKey, bool $fromDetails): array
     {
         $rating = $item->audienceRating;
 
@@ -566,6 +585,7 @@ class IndexWriter
             'plex_added_at' => $item->addedAt?->format(self::DATE_TIME),
             'plex_updated_at' => $item->updatedAt?->format(self::DATE_TIME),
             'last_seen_run_id' => $run->id,
+            ...$fromDetails ? ['rating_count' => self::number($item->ratingCount, self::MAX_INT)] : [],
         ];
     }
 
@@ -666,5 +686,20 @@ class IndexWriter
     private static function number(?int $value, int $max): ?int
     {
         return $value !== null && $value >= 0 && $value <= $max ? $value : null;
+    }
+
+    /**
+     * A number rounded to the column's decimal places, or null when it does not fit (its size must stay below
+     * $limit; unsigned columns take no negative numbers).
+     */
+    private static function decimal(?float $value, int $limit, int $places, bool $signed = true): ?float
+    {
+        if ($value === null || ! is_finite($value) || (! $signed && $value < 0)) {
+            return null;
+        }
+
+        $rounded = round($value, $places);
+
+        return abs($rounded) < $limit ? $rounded : null;
     }
 }

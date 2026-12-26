@@ -175,8 +175,9 @@ class LibrarySync
     }
 
     /**
-     * Read full details of the next flagged items (new or changed movies, shows, episodes, artists, albums).
-     * The whole batch is unflagged, also items the server did not return (a full sync's sweep checks those).
+     * Read full details of the next flagged items (new or changed movies, shows, episodes, artists, albums,
+     * tracks). The whole batch is unflagged, also items the server did not return (a full sync's sweep checks
+     * those).
      */
     private function detailsStep(SyncRun $run, Library $library): bool
     {

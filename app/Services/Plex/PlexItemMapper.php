@@ -37,6 +37,19 @@ final class PlexItemMapper
     ];
 
     /**
+     * Tag lists of an item by the kind they are stored as. Lists may carry only some of them.
+     */
+    private const array TAGS = [
+        'Genre' => ServerItem::GENRE,
+        'Collection' => ServerItem::COLLECTION,
+        'Style' => ServerItem::STYLE,
+        'Mood' => ServerItem::MOOD,
+        'Format' => ServerItem::FORMAT,
+        'Subformat' => ServerItem::SUBFORMAT,
+        'Country' => ServerItem::COUNTRY,
+    ];
+
+    /**
      * Cast and crew tags of an item's details, by the kind of person they list.
      */
     private const array PEOPLE = [
@@ -112,14 +125,14 @@ final class PlexItemMapper
             duration: PlexValues::int($metadata['duration'] ?? null),
             leafCount: PlexValues::int($metadata['leafCount'] ?? null),
             childCount: PlexValues::int($metadata['childCount'] ?? null),
-            audienceRating: is_numeric($metadata['audienceRating'] ?? null) ? (float) $metadata['audienceRating'] : null,
+            audienceRating: self::number($metadata['audienceRating'] ?? null),
+            ratingCount: PlexValues::int($metadata['ratingCount'] ?? null),
             thumb: self::string($metadata, 'thumb'),
             art: self::string($metadata, 'art'),
             addedAt: self::timestamp($metadata['addedAt'] ?? null),
             updatedAt: self::timestamp($metadata['updatedAt'] ?? null),
             externalIds: self::externalIds($metadata),
-            genres: self::tags($metadata, 'Genre'),
-            collections: self::tags($metadata, 'Collection'),
+            tags: self::tagsByKind($metadata),
             versions: array_key_exists('Media', $metadata)
                 ? array_map(self::version(...), PlexValues::list($metadata, 'Media'))
                 : null,
@@ -238,7 +251,8 @@ final class PlexItemMapper
 
     /**
      * Video, audio and subtitle streams; others (lyrics) are skipped. A stream with a key but no index is a
-     * sidecar file next to the video.
+     * sidecar file next to the video. Sample rate, bit depth, channel layout and loudness are read for audio
+     * streams only.
      *
      * @param  array<array-key, mixed>  $stream
      */
@@ -250,12 +264,14 @@ final class PlexItemMapper
             return null;
         }
 
+        $audio = $type === ServerItemStream::AUDIO;
+
         return new ServerItemStream(
             type: $type,
             codec: self::string($stream, 'codec'),
             languageCode: self::string($stream, 'languageCode'),
             languageTag: self::string($stream, 'languageTag'),
-            channels: $type === ServerItemStream::AUDIO ? PlexValues::int($stream['channels'] ?? null) : null,
+            channels: $audio ? PlexValues::int($stream['channels'] ?? null) : null,
             isDefault: PlexValues::bool($stream['default'] ?? null),
             isExternal: self::string($stream, 'key') !== null && PlexValues::int($stream['index'] ?? null) === null,
             displayTitle: self::string($stream, 'displayTitle') ?? self::string($stream, 'extendedDisplayTitle'),
@@ -266,7 +282,16 @@ final class PlexItemMapper
             bitrate: PlexValues::int($stream['bitrate'] ?? null),
             isForced: PlexValues::bool($stream['forced'] ?? null),
             isHearingImpaired: PlexValues::bool($stream['hearingImpaired'] ?? null),
-            frameRate: $type === ServerItemStream::VIDEO && is_numeric($stream['frameRate'] ?? null) ? (float) $stream['frameRate'] : null,
+            frameRate: $type === ServerItemStream::VIDEO ? self::number($stream['frameRate'] ?? null) : null,
+            samplingRate: $audio ? PlexValues::int($stream['samplingRate'] ?? null) : null,
+            bitDepth: $audio ? PlexValues::int($stream['bitDepth'] ?? null) : null,
+            audioChannelLayout: $audio ? self::trimmed($stream, 'audioChannelLayout') : null,
+            loudness: $audio ? self::number($stream['loudness'] ?? null) : null,
+            loudnessRange: $audio ? self::number($stream['lra'] ?? null) : null,
+            gain: $audio ? self::number($stream['gain'] ?? null) : null,
+            albumGain: $audio ? self::number($stream['albumGain'] ?? null) : null,
+            peak: $audio ? self::number($stream['peak'] ?? null) : null,
+            albumPeak: $audio ? self::number($stream['albumPeak'] ?? null) : null,
         );
     }
 
@@ -320,6 +345,29 @@ final class PlexItemMapper
     }
 
     /**
+     * The item's tags by kind (see TAGS), leaving out kinds without values.
+     *
+     * @param  array<array-key, mixed>  $metadata
+     * @return array<string, list<string>>
+     */
+    private static function tagsByKind(array $metadata): array
+    {
+        $tags = [];
+
+        foreach (self::TAGS as $key => $kind) {
+            $values = self::tags($metadata, $key);
+
+            if ($values !== []) {
+                $tags[$kind] = $values;
+            }
+        }
+
+        return $tags;
+    }
+
+    /**
+     * The distinct, trimmed values of one tag list, in the server's order.
+     *
      * @param  array<array-key, mixed>  $metadata
      * @return list<string>
      */
@@ -360,6 +408,14 @@ final class PlexItemMapper
         $value = trim(PlexValues::string($values[$key] ?? null) ?? '');
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * A finite number (Plex sends some as strings, for example "-9.21"), else null.
+     */
+    private static function number(mixed $value): ?float
+    {
+        return is_numeric($value) && is_finite((float) $value) ? (float) $value : null;
     }
 
     private static function timestamp(mixed $value): ?CarbonImmutable

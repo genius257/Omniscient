@@ -4,6 +4,7 @@ use App\Enums\LibraryType;
 use App\Enums\MediaItemType;
 use App\Models\Library;
 use App\Models\MediaItem;
+use App\Models\MediaItemTag;
 use App\Models\MediaPart;
 use App\Models\MediaServer;
 use App\Models\MediaStream;
@@ -44,6 +45,30 @@ test('fills two demo servers with movies, shows and music', function () {
 
     $musicLibrary = $libraries->firstWhere('type', LibraryType::Music);
     expect($musicLibrary->item_counts['track'])->toBe(MediaItem::query()->where('library_id', $musicLibrary->id)->where('type', MediaItemType::Track)->count());
+});
+
+test('gives music release types, styles, moods, countries, listeners and audio details', function () {
+    $this->artisan('omniscient:demo-catalog', ['--movies' => 0, '--shows' => 0, '--artists' => 12])->assertSuccessful();
+
+    $kindsOf = fn (MediaItemType $type, string $kind): int => MediaItemTag::query()
+        ->where('kind', $kind)
+        ->whereIn('media_item_id', MediaItem::query()->where('type', $type)->select('id'))
+        ->distinct()
+        ->count('media_item_id');
+    $albums = MediaItem::query()->where('type', MediaItemType::Album)->count();
+    $trackStreams = MediaStream::query()->where('stream_type', 2)->get();
+    expect($kindsOf(MediaItemType::Album, 'format'))->toBe($albums)
+        ->and($kindsOf(MediaItemType::Album, 'style'))->toBe($albums)
+        ->and($kindsOf(MediaItemType::Album, 'mood'))->toBe($albums)
+        ->and($kindsOf(MediaItemType::Artist, 'style'))->toBe(MediaItem::query()->where('type', MediaItemType::Artist)->where('title', '!=', 'Various Artists')->count())
+        ->and($kindsOf(MediaItemType::Artist, 'country'))->toBeGreaterThan(0)
+        ->and($kindsOf(MediaItemType::Track, 'mood'))->toBeGreaterThan(0)
+        ->and(MediaItem::query()->where('type', MediaItemType::Track)->whereNotNull('rating_count')->exists())->toBeTrue();
+    expect($trackStreams)->toHaveCount(MediaItem::query()->where('type', MediaItemType::Track)->count())
+        ->and($trackStreams->whereNull('sampling_rate'))->toHaveCount(0)
+        ->and($trackStreams->whereIn('codec', ['mp3', 'aac'])->whereNotNull('bit_depth'))->toHaveCount(0)
+        ->and($trackStreams->where('codec', 'flac')->pluck('bit_depth')->unique()->sort()->values()->all())->toBe([16, 24])
+        ->and($trackStreams->whereNotNull('loudness')->count())->toBeGreaterThan(intdiv($trackStreams->count(), 2));
 });
 
 test('adds up the file sizes of every item as a sync does', function () {

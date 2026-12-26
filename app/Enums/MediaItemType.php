@@ -47,12 +47,12 @@ enum MediaItemType: string
 
     /**
      * Whether a sync reads each new or changed item's full details: fields, external IDs and every tag (lists
-     * may carry only some), plus versions, parts and streams for movies and episodes. Seasons and tracks
-     * keep what their lists give; tracks get their versions and parts from the list.
+     * may carry only some), plus versions, parts and streams for movies, episodes and tracks (lists carry no
+     * streams). Seasons keep what their lists give.
      */
     public function readsDetails(): bool
     {
-        return ! in_array($this, [self::Season, self::Track], true);
+        return $this !== self::Season;
     }
 
     /**

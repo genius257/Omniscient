@@ -252,6 +252,74 @@ final class Formats
     }
 
     /**
+     * A channel layout as the server names it ("stereo" -> "Stereo", "5.1(side)" -> "5.1 (side)"), else the
+     * channel count's label.
+     */
+    public static function channelLayout(?string $layout, ?int $channels): ?string
+    {
+        $layout = trim($layout ?? '');
+
+        return $layout === '' ? self::channels($channels) : ucfirst((string) preg_replace('/\s*\(/', ' (', $layout));
+    }
+
+    /**
+     * "96 kHz", "44.1 kHz".
+     */
+    public static function sampleRate(?int $hertz): ?string
+    {
+        $kilohertz = self::kilohertz($hertz);
+
+        return $kilohertz === null ? null : "{$kilohertz} kHz";
+    }
+
+    /**
+     * "24-bit".
+     */
+    public static function bitDepth(?int $bits): ?string
+    {
+        return $bits === null || $bits <= 0 ? null : "{$bits}-bit";
+    }
+
+    /**
+     * Bit depth and sample rate in short, "24/96" or "16/44.1"; null unless both are known (lossy formats
+     * have no bit depth).
+     */
+    public static function audioResolution(?int $bits, ?int $hertz): ?string
+    {
+        $kilohertz = self::kilohertz($hertz);
+
+        return $bits === null || $bits <= 0 || $kilohertz === null ? null : "{$bits}/{$kilohertz}";
+    }
+
+    /**
+     * The parts of "-9.2 LUFS, range 6.1 LU" that are known ("Range 6.1 LU" alone).
+     *
+     * @return list<string>
+     */
+    public static function loudness(?float $lufs, ?float $range): array
+    {
+        $parts = self::present([
+            $lufs === null ? null : self::decimal($lufs).' LUFS',
+            $range === null ? null : 'range '.self::decimal($range).' LU',
+        ]);
+
+        return $parts === [] ? [] : [ucfirst($parts[0]), ...array_slice($parts, 1)];
+    }
+
+    /**
+     * The parts of "track -4.8 dB, album -5.1 dB" that are known (gains above zero get a plus sign).
+     *
+     * @return list<string>
+     */
+    public static function replayGain(?float $track, ?float $album): array
+    {
+        return self::present([
+            $track === null ? null : 'track '.self::decibels($track),
+            $album === null ? null : 'album '.self::decibels($album),
+        ]);
+    }
+
+    /**
      * "First Last" -> "FL", "Cher" -> "C".
      */
     public static function initials(string $name): string
@@ -261,6 +329,32 @@ final class Formats
         $last = count($words) > 1 ? mb_substr($words[count($words) - 1], 0, 1) : '';
 
         return mb_strtoupper($first.$last);
+    }
+
+    /**
+     * Kilohertz without trailing zeros: 96000 -> "96", 44100 -> "44.1", 22050 -> "22.05".
+     */
+    private static function kilohertz(?int $hertz): ?string
+    {
+        return $hertz === null || $hertz <= 0 ? null : rtrim(rtrim(number_format($hertz / 1000, 2, '.', ''), '0'), '.');
+    }
+
+    /**
+     * One decimal: "-9.2", "6.1".
+     */
+    private static function decimal(float $value): string
+    {
+        return number_format($value, 1, '.', '');
+    }
+
+    /**
+     * "-4.8 dB", "+1.2 dB", "0.0 dB".
+     */
+    private static function decibels(float $value): string
+    {
+        $label = self::decimal($value);
+
+        return ($label !== '0.0' && $value > 0 ? '+' : '').$label.' dB';
     }
 
     /**

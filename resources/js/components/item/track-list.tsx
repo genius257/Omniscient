@@ -8,14 +8,10 @@ type Props = {
 
 /**
  * An album's tracks as one table, so the columns line up across discs, with a "Disc 1" heading row only
- * when the album has several discs. The artist column appears only when a track names its own artist.
+ * when the album has several discs. A track that names its own artist shows it on a muted second line under
+ * the title (user-approved layout A1); the cells line up on the first line.
  */
 export function TrackList({ discs }: Props) {
-    const hasArtists = discs.some((disc) =>
-        disc.tracks.some((track) => track.artist !== null),
-    );
-    const columnCount = hasArtists ? 5 : 4;
-
     return (
         <div className="min-w-0 overflow-x-auto">
             <table className="w-full text-sm">
@@ -23,7 +19,6 @@ export function TrackList({ discs }: Props) {
                     <tr>
                         <th scope="col">Number</th>
                         <th scope="col">Title</th>
-                        {hasArtists && <th scope="col">Artist</th>}
                         <th scope="col">Duration</th>
                         <th scope="col">Format</th>
                     </tr>
@@ -34,7 +29,7 @@ export function TrackList({ discs }: Props) {
                             <tr>
                                 <th
                                     scope="colgroup"
-                                    colSpan={columnCount}
+                                    colSpan={4}
                                     className={cn(
                                         'pb-1.5 text-left text-sm font-medium text-muted-foreground',
                                         index > 0 && 'pt-6',
@@ -48,6 +43,7 @@ export function TrackList({ discs }: Props) {
                             <tr
                                 key={track.id}
                                 className={cn(
+                                    'align-baseline',
                                     trackIndex < disc.tracks.length - 1 &&
                                         'border-b border-border/50',
                                 )}
@@ -62,12 +58,12 @@ export function TrackList({ discs }: Props) {
                                     >
                                         {track.title}
                                     </Link>
+                                    {track.artist !== null && (
+                                        <span className="block text-xs text-muted-foreground">
+                                            {track.artist}
+                                        </span>
+                                    )}
                                 </td>
-                                {hasArtists && (
-                                    <td className="py-1.5 pr-3 text-muted-foreground">
-                                        {track.artist}
-                                    </td>
-                                )}
                                 <td className="w-0 py-1.5 pr-3 text-right whitespace-nowrap tabular-nums">
                                     {track.duration}
                                 </td>

@@ -19,8 +19,9 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * @phpstan-import-type People from PeoplePresenter
  * @phpstan-import-type Copy from AvailableOnPresenter
  * @phpstan-import-type Folder from FoldersPresenter
+ * @phpstan-import-type FactCard from TrackCardsPresenter
  *
- * @phpstan-type Props array{item: HeroItem, library: array{id: int, title: string, href: string}, breadcrumbs: list<array{title: string, href: string}>, availableOn: list<Copy>, versions: list<VersionRow>, children: Children|null, people: People, folders: list<Folder>|null, canSeeFiles: bool}
+ * @phpstan-type Props array{item: HeroItem, library: array{id: int, title: string, href: string}, breadcrumbs: list<array{title: string, href: string}>, availableOn: list<Copy>, cards: list<FactCard>, versions: list<VersionRow>, children: Children|null, people: People, folders: list<Folder>|null, canSeeFiles: bool}
  */
 final class ItemPage
 {
@@ -31,6 +32,7 @@ final class ItemPage
         private readonly PeoplePresenter $people,
         private readonly AvailableOnPresenter $availableOn,
         private readonly FoldersPresenter $folders,
+        private readonly TrackCardsPresenter $cards,
     ) {}
 
     /**
@@ -51,6 +53,7 @@ final class ItemPage
             ],
             'breadcrumbs' => $this->breadcrumbs($family),
             'availableOn' => $this->availableOn->present($item, $viewer),
+            'cards' => $this->cards->present($family),
             'versions' => $item->type->hasFiles() ? $this->versions->present($item, $canSeeFiles) : [],
             'children' => $this->children->present($family),
             'people' => $this->people->present($item),
@@ -98,7 +101,7 @@ final class ItemPage
 
     /**
      * The item's parent and grandparent in its library, by rating key, with their external IDs (TMDB links of
-     * seasons and episodes use the show's).
+     * seasons and episodes use the show's) and, for tracks, their tags (the track page shows the album's).
      *
      * @return Collection<array-key, MediaItem>
      */
@@ -113,14 +116,15 @@ final class ItemPage
         return MediaItem::query()
             ->where('library_id', $item->library_id)
             ->whereIn('rating_key', $keys)
-            ->with('externalIds')
+            ->with(['externalIds', ...$item->type === MediaItemType::Track ? ['tags' => fn (Relation $tags) => $tags->orderBy('id')] : []])
             ->get()
             ->keyBy('rating_key');
     }
 
     /**
      * A show's seasons and a season's episodes by number, an artist's albums by year then title, an album's
-     * tracks by disc and number (unknown numbers and years last). Episodes and tracks come with their versions.
+     * tracks by disc and number (unknown numbers and years last). Episodes and tracks come with their versions,
+     * tracks also with their streams (the album page shows bit depths and sample rates).
      *
      * @return Collection<int, MediaItem>
      */
@@ -142,7 +146,10 @@ final class ItemPage
             ->where('library_id', $item->library_id)
             ->where('parent_rating_key', $item->rating_key)
             ->where('type', $type)
-            ->when($type->hasFiles(), fn (Builder $query) => $query->with(['versions' => fn (Relation $versions) => $versions->orderBy('id')]))
+            ->when($type->hasFiles(), fn (Builder $query) => $query->with([
+                'versions' => fn (Relation $versions) => $versions->orderBy('id'),
+                ...$type === MediaItemType::Track ? ['versions.streams' => fn (Relation $streams) => $streams->orderBy('id')] : [],
+            ]))
             ->get();
 
         $sortKey = match ($type) {

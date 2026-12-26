@@ -87,7 +87,8 @@ final class ChildrenPresenter
 
     /**
      * Tracks grouped by disc; a single group numbered null when the album has one disc. The track artist is
-     * only named when it differs from the album artist.
+     * only named when it differs from the album artist. The format reads "FLAC 24/96 · 2,911 kb/s": bit depth
+     * and sample rate from the main audio stream when both are known (lossy formats have no bit depth).
      *
      * @return list<array{number: int|null, tracks: list<TrackRow>}>
      */
@@ -102,8 +103,13 @@ final class ChildrenPresenter
                 'number' => $discs->count() > 1 ? (int) $disc : null,
                 'tracks' => array_values($tracks->map(function (MediaItem $track) use ($albumArtist): array {
                     $version = $track->versions->first();
+                    $stream = $version === null ? null : $this->versions->mainAudioStream($version);
                     $artist = $track->original_title ?? $track->grandparent_title;
-                    $format = Formats::present([Formats::codec($version?->audio_codec, $version?->audio_profile), Formats::kilobits($version?->bitrate)]);
+                    $codec = implode(' ', Formats::present([
+                        Formats::codec($version?->audio_codec, $version?->audio_profile),
+                        Formats::audioResolution($stream?->bit_depth, $stream?->sampling_rate),
+                    ]));
+                    $format = Formats::present([$codec, Formats::kilobits($version?->bitrate)]);
 
                     return [
                         'id' => $track->id,
