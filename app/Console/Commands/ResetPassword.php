@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Rescue for a locked-out account when no mail server is configured.
@@ -62,7 +63,8 @@ class ResetPassword extends Command
         $this->components->info("The password for {$user->email} has been changed.");
 
         if ($this->option('generate')) {
-            $this->line("New password: {$password}");
+            // Raw: the console formatter would drop a backslash before "<" and anything that reads as a style tag.
+            $this->output->writeln("New password: {$password}", OutputInterface::OUTPUT_RAW);
         }
 
         return self::SUCCESS;
